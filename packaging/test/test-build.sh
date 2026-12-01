@@ -93,4 +93,27 @@ else
   fail test_build_requires_interface "the requirements are not the interface 1.x and jq: $requires"
 fi
 
+# A file of adapters/ that is not *.yml is not left out without a word: the build fails, naming it.
+copy "$tmp/other"
+mkdir -p "$tmp/other/adapters"
+printf 'name: other\n' >"$tmp/other/adapters/other.yaml"
+git -C "$tmp/other" add adapters/other.yaml
+git -C "$tmp/other" -c user.name=test -c user.email=test@invalid commit -q -m other
+if ! build "$tmp/other" >/dev/null 2>&1 && grep -q 'adapters/other.yaml' "$tmp/other.log"; then
+  ok test_build_refuses_other_file
+else
+  fail test_build_refuses_other_file "a build with adapters/other.yaml did not fail naming it"
+fi
+
+# The build is of the commit: a file that is not committed is not in it.
+copy "$tmp/stray"
+mkdir -p "$tmp/stray/adapters"
+printf 'name: stray\n' >"$tmp/stray/adapters/stray.yml"
+if stray=$(build "$tmp/stray") && [ -n "$stray" ] &&
+  ! rpm -qlp "$stray" | grep -q 'adapters/stray.yml'; then
+  ok test_build_is_the_commit
+else
+  fail test_build_is_the_commit "a file not committed is in the RPM, or it was not built"
+fi
+
 exit "$failed"
