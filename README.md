@@ -1,2 +1,57 @@
 # watchbill-adapters
-Adapters for wb (Watchbill): the outside tools wb works with, by kind, each with conformance tests. An RPM of its own beside wb.
+
+The adapters of `wb`, the command of watchbill.
+An adapter tells `wb` how to work with one outside tool: a tracker, a git server, a CI.
+It is one YAML file to a tool, which `wb` reads and runs.
+The adapters are files, not a library loaded into `wb`.
+
+The package is an RPM of its own, beside `watchbill`.
+A new adapter, or a fix to one, needs no release of `wb`.
+
+## What it gives
+
+Each adapter names the kinds it implements.
+The first kinds are these:
+
+- `tracker`: the text and the address of an issue.
+- `change`: the text and the address of a change, the change of a branch, and a draft change opened from a branch.
+- `ci`: whether the checks of a change are `green`, `red` or `pending`.
+
+The interface of each kind is `wb`'s, in `docs/adapters.md` of fa1k3n/watchbill.
+This package implements it and adds nothing to it.
+
+## What it needs
+
+The package needs `watchbill-adapter-interface` 1.x, which `wb`'s RPM provides.
+`dnf` refuses to install it beside a `wb` that does not provide that interface.
+It needs `jq` too, which runs the step that turns a tool's answer into `wb`'s word.
+
+Each adapter also names the tools it calls.
+`wb doctor` says whether each is there.
+
+## Installing
+
+```sh
+dnf install watchbill-adapters
+```
+
+It is installed beside `watchbill`, into `/usr/share/watchbill/adapters/`.
+`wb` holds each file there to the digest the RPM recorded, and refuses one that differs.
+A team names the adapter it uses in its `watchbill.yml`, with the values the adapter asks for.
+
+Without this package, `wb` still works, and takes jobs in as text alone.
+
+## Adding an adapter of your own
+
+An organisation or a team may add an adapter for a tool of its own, in one of two places:
+
+- `/etc/watchbill/adapters/`: the organisation's, written by its administrator.
+- `.watchbill/adapters/` of the repository: the team's, read from the tip of the default branch.
+
+Its name is `<namespace>/<name>`, with one `/`, the namespace chosen by the organisation or the team (`myteam/tracker`).
+The adapters of this package have names without `/`, and only they may.
+An adapter of your own is written in the same form as the package's, to the same interface.
+
+## Licence
+
+Apache 2.0, in [LICENSE](LICENSE).
