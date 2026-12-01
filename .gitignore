@@ -1,0 +1,2 @@
+# The output of packaging/rpm.sh, which is never packed into the next build.
+/build/

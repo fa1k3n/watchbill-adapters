@@ -1,0 +1,37 @@
+# Every pull request and every push to main: the scripts and the spec are linted, and the RPMs are
+# built and tested on Fedora and on Enterprise Linux 9, unsigned. Issue #2.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: registry.fedoraproject.org/fedora:45
+    steps:
+      - name: Tools that the checkout needs, and ShellCheck and rpmlint, from Fedora's packages
+        run: dnf install -y git-core tar gzip findutils ShellCheck rpmlint
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The scripts of packaging/
+        run: shellcheck packaging/*.sh packaging/test/*.sh
+      - name: The specs
+        run: rpmlint packaging/watchbill-adapters.spec packaging/test/standin.spec
+
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      sign: false

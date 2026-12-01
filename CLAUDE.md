@@ -37,6 +37,22 @@ The rules below that restate watchbill's are a summary: the rest of watchbill's 
   The owner merges, with a squash.
 - Stage files by name, never all at once.
 
+## The package
+
+- **An RPM, `noarch`,** from `packaging/watchbill-adapters.spec`.
+  It installs every file `adapters/*.yml` into `/usr/share/watchbill/adapters/`, and may hold none.
+- **It requires the interface, not a range of `wb`:** `watchbill-adapter-interface >= 1.0` and `< 2`, and `jq`.
+- **The version is in the spec alone.**
+  A release tag is `<digits>.<digits>.<digits>`, annotated, and must be that version (`packaging/check-tag.sh`).
+- **Built and signed by CI, never by hand.**
+  Every RPM is built by `.github/workflows/build.yml`: unsigned for a pull request, signed for the nightly build and the release.
+  The key is the repository's secret `RPM_SIGNING_KEY`, and its public key is `packaging/RPM-GPG-KEY-watchbill-adapters`.
+  `packaging/sign.sh` signs nothing with any other key.
+- **A build asks nothing of the network** beyond the distribution's repositories.
+- **The tests of the package** are under `packaging/test/`, and run on Fedora and on Enterprise Linux 9.
+  `test-install.sh` installs packages, so it runs only as root in a container.
+  Until fa1k3n/watchbill#188 is released, it shows the interface with a stand-in, `packaging/test/standin.spec`.
+
 ## The line with `wb`
 
 - **The interface is `wb`'s,** in `docs/adapters.md` of fa1k3n/watchbill (fa1k3n/watchbill#476).

@@ -1,0 +1,71 @@
+# A pushed tag <digits>.<digits>.<digits> builds, signs and tests the RPMs on Fedora and on
+# Enterprise Linux 9, and puts them on a GitHub release of the tag with their SHA256SUMS and the
+# public key they are signed with. Once fa1k3n/watchbill#410 is built, a release is a nightly build
+# promoted, as there. Issue #2.
+name: release
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The tag is the version of the spec, and annotated
+        run: |
+          set -eu
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          sh packaging/check-tag.sh "$GITHUB_REF_NAME"
+
+  build:
+    needs: check
+    uses: ./.github/workflows/build.yml
+    with:
+      sign: true
+    secrets:
+      RPM_SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
+
+  release:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Stop when the release is already there
+        run: |
+          # A failed look counts as "not there"; that is safe, as gh release create refuses a
+          # release that exists.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "the release $GITHUB_REF_NAME is already there; it is not written over" >&2
+            exit 1
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rpms
+          path: rpms
+      - name: The message of the tag, and the sums of the build
+        run: |
+          set -eu
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          git tag -l --format='%(contents:subject)%0a%0a%(contents:body)' "$GITHUB_REF_NAME" >notes.md
+          (cd rpms && sha256sum -c SHA256SUMS)
+      - name: Make the release
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md \
+            rpms/watchbill-adapters-[0-9]*.rpm rpms/SHA256SUMS packaging/RPM-GPG-KEY-watchbill-adapters
