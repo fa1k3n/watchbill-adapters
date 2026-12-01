@@ -18,43 +18,79 @@ impl Kind {
 
     /// Its word in a file: `tracker`, `change`, `ci`.
     pub fn name(self) -> &'static str {
-        todo!("Kind::name {self:?}")
+        match self {
+            Kind::Tracker => "tracker",
+            Kind::Change => "change",
+            Kind::Ci => "ci",
+        }
     }
 
     /// The kind a word names, where the interface has it.
     pub fn from_name(name: &str) -> Option<Kind> {
-        todo!("Kind::from_name {name}")
+        Kind::ALL.into_iter().find(|kind| kind.name() == name)
     }
 
     /// Its operations, in the order of the table of the page.
     pub fn operations(self) -> &'static [&'static str] {
-        todo!("Kind::operations {self:?}")
+        match self {
+            Kind::Tracker => &["issue_text", "issue_address"],
+            Kind::Change => &["change_text", "change_address", "change_of_branch", "draft_change"],
+            Kind::Ci => &["change_checks"],
+        }
     }
 }
 
 /// The kind whose operation `operation` is, where the interface has it.
 pub fn kind_of(operation: &str) -> Option<Kind> {
-    todo!("interface::kind_of {operation}")
+    Kind::ALL
+        .into_iter()
+        .find(|kind| kind.operations().contains(&operation))
 }
 
 /// The placeholders of its own that `wb` gives `operation`: `issue`, `change` or `branch`.
 pub fn gives(operation: &str) -> &'static [&'static str] {
-    todo!("interface::gives {operation}")
+    match operation {
+        "issue_text" | "issue_address" => &["issue"],
+        "change_text" | "change_address" | "change_checks" => &["change"],
+        "change_of_branch" | "draft_change" => &["branch"],
+        _ => &[],
+    }
 }
 
 /// What `wb` gives `operation` on standard input, where it gives something (`description`).
 pub fn stdin_of(operation: &str) -> Option<&'static str> {
-    todo!("interface::stdin_of {operation}")
+    match operation {
+        "draft_change" => Some("description"),
+        _ => None,
+    }
 }
 
 /// Whether `answer` is in the shape the table of the page gives for `operation`.
 pub fn in_shape(operation: &str, answer: &str) -> bool {
-    todo!("interface::in_shape {operation} {answer}")
+    match operation {
+        "issue_text" | "change_text" => true,
+        "issue_address" | "change_address" => !answer.trim().is_empty(),
+        "change_of_branch" => {
+            answer.is_empty()
+                || (answer.bytes().all(|byte| byte.is_ascii_digit()) && (answer.len() == 1 || !answer.starts_with('0')))
+        }
+        "draft_change" => !answer.is_empty() && !answer.chars().any(char::is_whitespace),
+        "change_checks" => ["green", "red", "pending"].contains(&answer),
+        _ => false,
+    }
 }
 
 /// The shape of `operation`'s answer, in words for a message (`green, red or pending`).
 pub fn shape(operation: &str) -> &'static str {
-    todo!("interface::shape {operation}")
+    match operation {
+        "issue_text" => "the issue's text, any text",
+        "change_text" => "the change's description, any text",
+        "issue_address" | "change_address" => "a text for a person, not blank",
+        "change_of_branch" => "a whole number without sign or leading zero, or nothing",
+        "draft_change" => "the address of the change, one word on one line",
+        "change_checks" => "green, red or pending",
+        _ => "no answer: the interface has no such operation",
+    }
 }
 
 /// An error word of interface 1.0.
@@ -81,11 +117,18 @@ impl ErrorWord {
 
     /// Its word: `not_found`, `no_access`, `not_signed_in`, `unreachable`, `rate_limited`, `refused`.
     pub fn word(self) -> &'static str {
-        todo!("ErrorWord::word {self:?}")
+        match self {
+            ErrorWord::NotFound => "not_found",
+            ErrorWord::NoAccess => "no_access",
+            ErrorWord::NotSignedIn => "not_signed_in",
+            ErrorWord::Unreachable => "unreachable",
+            ErrorWord::RateLimited => "rate_limited",
+            ErrorWord::Refused => "refused",
+        }
     }
 
     /// The error word `word` is, where it is one.
     pub fn from_word(word: &str) -> Option<ErrorWord> {
-        todo!("ErrorWord::from_word {word}")
+        ErrorWord::ALL.into_iter().find(|error| error.word() == word)
     }
 }

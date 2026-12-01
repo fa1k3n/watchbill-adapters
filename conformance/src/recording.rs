@@ -7,7 +7,7 @@
 
 use std::path::Path;
 
-use crate::yamlfile::LoadError;
+use crate::yamlfile::{self, LoadError, Node};
 
 /// One call of the tool, and what it answered.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -32,13 +32,90 @@ pub struct Recording {
 impl Recording {
     /// The call run with exactly these words and this standard input, where it was recorded.
     pub fn answer(&self, argv: &[String], stdin: &str) -> Option<&Call> {
-        todo!("Recording::answer {argv:?} {stdin}")
+        self.calls.iter().find(|call| call.argv == argv && call.stdin == stdin)
     }
+}
+
+/// Holds a table to the keys it may have, and to those it needs.
+fn keys(node: &Node, allowed: &[&str], needed: &[&str]) -> Result<(), String> {
+    let entries = node.table()?;
+    if let Some((key, value)) = entries.iter().find(|(key, _)| !allowed.contains(&key.as_str())) {
+        return Err(format!(
+            "line {}: the key `{}` is not one of a recording",
+            value.line, key
+        ));
+    }
+    if let Some(key) = needed.iter().find(|key| node.get(key).is_none()) {
+        return Err(format!("line {}: the key `{}` is needed", node.line, key));
+    }
+    Ok(())
+}
+
+fn read_call(node: &Node) -> Result<Call, String> {
+    keys(
+        node,
+        &["argv", "stdin", "exit", "stdout", "stderr"],
+        &["argv", "stdin", "exit", "stdout", "stderr"],
+    )?;
+    let field = |key: &str| {
+        node.get(key)
+            .ok_or_else(|| format!("line {}: the key `{}` is needed", node.line, key))
+    };
+    let argv = field("argv")?
+        .list()?
+        .iter()
+        .map(|word| word.text().map(str::to_string))
+        .collect::<Result<Vec<String>, String>>()?;
+    if argv.is_empty() {
+        return Err(format!("line {}: `argv` is empty", node.line));
+    }
+    Ok(Call {
+        argv,
+        stdin: field("stdin")?.text()?.to_string(),
+        exit: field("exit")?.whole()?,
+        stdout: field("stdout")?.text()?.to_string(),
+        stderr: field("stderr")?.text()?.to_string(),
+    })
+}
+
+fn read(top: &Node, tool: String) -> Result<Recording, String> {
+    keys(top, &["values", "calls"], &["calls"])?;
+    let values = match top.get("values") {
+        None => Vec::new(),
+        Some(values) => values
+            .table()?
+            .iter()
+            .map(|(name, value)| value.text().map(|text| (name.clone(), text.to_string())))
+            .collect::<Result<_, String>>()?,
+    };
+    let mut calls: Vec<Call> = Vec::new();
+    for node in top.get("calls").map(Node::list).transpose()?.unwrap_or_default() {
+        let call = read_call(node)?;
+        if calls
+            .iter()
+            .any(|other| other.argv == call.argv && other.stdin == call.stdin)
+        {
+            return Err(format!(
+                "line {}: the call `{}` is recorded twice with the same standard input",
+                node.line,
+                call.argv.join(" ")
+            ));
+        }
+        calls.push(call);
+    }
+    Ok(Recording { tool, values, calls })
 }
 
 /// Reads the recording at `path`.
 pub fn load(path: &Path) -> Result<Recording, LoadError> {
-    todo!("recording::load {}", path.display())
+    let top = yamlfile::load(path)?;
+    let tool = path
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    read(&top, tool).map_err(|reason| LoadError {
+        message: format!("{}: {}", path.display(), reason),
+    })
 }
 
 /// The recordings of a folder, each found by its tool.
@@ -50,11 +127,23 @@ pub struct Recordings {
 impl Recordings {
     /// Reads every `*.yml` of `folder`.
     pub fn load(folder: &Path) -> Result<Recordings, LoadError> {
-        todo!("Recordings::load {}", folder.display())
+        let entries = std::fs::read_dir(folder).map_err(|error| LoadError {
+            message: format!("{}: the folder could not be read: {}", folder.display(), error),
+        })?;
+        let mut paths: Vec<_> = entries
+            .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+            .filter(|path| path.is_file() && path.extension().is_some_and(|ending| ending == "yml"))
+            .collect();
+        paths.sort();
+        let recordings = paths
+            .iter()
+            .map(|path| load(path))
+            .collect::<Result<Vec<_>, LoadError>>()?;
+        Ok(Recordings { recordings })
     }
 
     /// The recording of `tool`, where the folder has one.
     pub fn of(&self, tool: &str) -> Option<&Recording> {
-        todo!("Recordings::of {tool}")
+        self.recordings.iter().find(|recording| recording.tool == tool)
     }
 }
