@@ -41,6 +41,24 @@ A team names the adapter it uses in its `watchbill.yml`, with the values the ada
 
 Without this package, `wb` still works, and takes jobs in as text alone.
 
+Each release on GitHub holds the RPMs, their `SHA256SUMS`, and the public key they are signed with.
+Check them before you install.
+The key must be the one in this repository, `packaging/RPM-GPG-KEY-watchbill-adapters`: compare the fingerprint `gpg` shows with that file's, not with the release's copy alone.
+
+```sh
+sha256sum -c --ignore-missing SHA256SUMS
+gpg --show-keys RPM-GPG-KEY-watchbill-adapters
+rpm --import RPM-GPG-KEY-watchbill-adapters
+rpm -K watchbill-adapters-*.rpm
+```
+
+## Building
+
+`packaging/rpm.sh` builds the RPMs of a checkout into `build/rpm/`.
+It needs `rpm-build`, `git-core`, `tar`, `gzip` and `findutils`, and asks nothing of the network.
+The tests of the package are under `packaging/test/`.
+The RPMs that are released are built and signed by CI, never by hand.
+
 ## Adding an adapter of your own
 
 An organisation or a team may add an adapter for a tool of its own, in one of two places:

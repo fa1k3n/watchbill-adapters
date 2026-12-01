@@ -1,0 +1,96 @@
+# Builds and tests the RPMs on Fedora and on Enterprise Linux 9, signs them where asked, and keeps
+# them with their SHA256SUMS as the artefact `rpms`. Called by ci.yml, nightly.yml and release.yml,
+# so every RPM is built in one way. Issue #2.
+# The key is the secret of the environment `signing`, never of the repository: the owner allows that
+# environment only for main and for release tags, so a pull request's run cannot read it or sign.
+name: build
+
+on:
+  workflow_call:
+    inputs:
+      sign:
+        description: Sign the RPMs with the key of packaging/RPM-GPG-KEY-watchbill-adapters
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  rpm:
+    name: rpm (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The Fedora release is written here and nowhere else.
+          - name: fedora
+            image: registry.fedoraproject.org/fedora:45
+          - name: el9
+            image: docker.io/library/almalinux:9
+    # Only a build that signs runs in the environment that holds the key.
+    environment: ${{ inputs.sign && 'signing' || '' }}
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - name: Tools that the checkout, the build, the signing and the tests need
+        run: dnf install -y git-core tar gzip findutils rpm-build rpm-sign gnupg2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The container runs as root, so git is told the folder is safe
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: The tests of the build
+        run: packaging/test/test-build.sh
+      - name: Build the RPMs
+        run: packaging/rpm.sh "$GITHUB_WORKSPACE/build/rpm"
+      - name: The tests of the signing, with keys of their own
+        run: packaging/test/test-sign.sh build/rpm/RPMS/noarch/watchbill-adapters-[0-9]*.rpm
+      - name: Sign the RPMs, with the key of packaging/RPM-GPG-KEY-watchbill-adapters alone
+        if: inputs.sign
+        env:
+          RPM_SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
+        run: packaging/sign.sh packaging/RPM-GPG-KEY-watchbill-adapters build/rpm/RPMS/noarch/watchbill-adapters-[0-9]*.rpm build/rpm/SRPMS/watchbill-adapters-[0-9]*.src.rpm
+      - name: The tests of the install, beside a stand-in for wb
+        run: packaging/test/test-install.sh build/rpm/RPMS/noarch/watchbill-adapters-[0-9]*.rpm
+      - name: Keep the binary RPM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rpm-${{ matrix.name }}
+          path: build/rpm/RPMS/noarch/watchbill-adapters-[0-9]*.rpm
+          if-no-files-found: error
+      - name: Keep the source RPM, from Fedora only
+        if: matrix.name == 'fedora'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rpm-source
+          path: build/rpm/SRPMS/watchbill-adapters-[0-9]*.src.rpm
+          if-no-files-found: error
+
+  sums:
+    needs: rpm
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: rpm-*
+          path: rpms
+          merge-multiple: true
+      - name: Two binary RPMs and one source RPM, and their sums
+        run: |
+          set -eu
+          cd rpms
+          test "$(ls watchbill-adapters-[0-9]*.noarch.rpm | wc -l)" = 2
+          test "$(ls watchbill-adapters-[0-9]*.src.rpm | wc -l)" = 1
+          sha256sum watchbill-adapters-[0-9]*.rpm >SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Keep the RPMs with their sums
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rpms
+          path: rpms/
+          if-no-files-found: error
