@@ -1,0 +1,96 @@
+#!/bin/sh
+# The tests of the build: packaging/test/test-build.sh
+# Builds the RPM of a copy of this checkout, once as it is and once with an example adapter, and
+# checks what the package holds and what it requires.
+# Needs: rpm-build git-core tar gzip findutils
+# Exit 0 when every test passes, 1 when one fails.
+set -eu
+
+here=$(cd "$(dirname "$0")/../.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+failed=0
+ok() { echo "ok $1"; }
+fail() { echo "FAILED $1: $2" >&2; failed=1; }
+
+# A copy of the files git knows or would take, committed in a repository of its own, so the test
+# builds the work as it is and never changes the checkout.
+copy() {
+  mkdir -p "$1"
+  (cd "$here" && git ls-files -co --exclude-standard -z | tar --null -T - -cf -) | tar -xf - -C "$1"
+  git -C "$1" init -q
+  git -C "$1" add -A
+  git -C "$1" -c user.name=test -c user.email=test@invalid commit -q -m copy
+}
+
+# Builds the copy in $1 into $1.out, and prints the path of its binary RPM.
+build() {
+  if ! sh "$1/packaging/rpm.sh" "$1.out" >"$1.log" 2>&1; then
+    tail -n 20 "$1.log" >&2
+    return 1
+  fi
+  find "$1.out/RPMS" -name 'watchbill-adapters-[0-9]*.noarch.rpm'
+}
+
+copy "$tmp/plain"
+copy "$tmp/example"
+mkdir -p "$tmp/example/adapters"
+printf 'name: example\n' >"$tmp/example/adapters/example.yml"
+git -C "$tmp/example" add adapters/example.yml
+git -C "$tmp/example" -c user.name=test -c user.email=test@invalid commit -q -m example
+
+if ! plain=$(build "$tmp/plain") || [ -z "$plain" ]; then
+  fail test_build_plain "the RPM of the checkout was not built"
+  exit 1
+fi
+if ! example=$(build "$tmp/example") || [ -z "$example" ]; then
+  fail test_build_example "the RPM with an example adapter was not built"
+  exit 1
+fi
+
+# The package holds no code: one RPM for every machine.
+if [ "$(rpm -qp --qf '%{ARCH}' "$plain")" = noarch ]; then
+  ok test_build_noarch
+else
+  fail test_build_noarch "the RPM is not noarch"
+fi
+
+# With no adapter, the package still owns the folder of the adapters, and holds no adapter.
+files=$(rpm -qp --qf '[%{FILEMODES:perms} %{FILENAMES}\n]' "$plain")
+if echo "$files" | grep -qx 'drwxr-xr-x /usr/share/watchbill/adapters' &&
+  ! echo "$files" | grep -q '^-.* /usr/share/watchbill/adapters/'; then
+  ok test_build_with_no_adapter
+else
+  fail test_build_with_no_adapter "the folder of the adapters is not owned, or holds a file: $files"
+fi
+
+# An adapter of adapters/ is installed under /usr/share/watchbill/adapters/, read-only to all but root.
+files=$(rpm -qp --qf '[%{FILEMODES:perms} %{FILEUSERNAME} %{FILENAMES}\n]' "$example")
+if echo "$files" | grep -qx -- '-rw-r--r-- root /usr/share/watchbill/adapters/example.yml'; then
+  ok test_build_installs_adapter
+else
+  fail test_build_installs_adapter "example.yml is not installed as 0644 root: $files"
+fi
+
+# Nothing is installed outside the folder of the adapters but the licence and the README.
+outside=$(echo "$files" | awk '{print $3}' | grep -v \
+  -e '^/usr/share/watchbill$' -e '^/usr/share/watchbill/adapters$' -e '^/usr/share/watchbill/adapters/' \
+  -e '^/usr/share/licenses/watchbill-adapters' -e '^/usr/share/doc/watchbill-adapters' || true)
+if [ -z "$outside" ]; then
+  ok test_build_nothing_else
+else
+  fail test_build_nothing_else "files outside the folder of the adapters: $outside"
+fi
+
+# The package requires the interface 1.x that wb's RPM provides, and jq; no range of wb.
+requires=$(rpm -qp --requires "$plain")
+if echo "$requires" | grep -qx 'watchbill-adapter-interface >= 1.0' &&
+  echo "$requires" | grep -qx 'watchbill-adapter-interface < 2' &&
+  echo "$requires" | grep -qx 'jq' &&
+  ! echo "$requires" | grep -q '^watchbill\( \|$\)'; then
+  ok test_build_requires_interface
+else
+  fail test_build_requires_interface "the requirements are not the interface 1.x and jq: $requires"
+fi
+
+exit "$failed"
