@@ -105,6 +105,31 @@ else
   fail test_build_refuses_other_file "a build with adapters/other.yaml did not fail naming it"
 fi
 
+# A hidden file is not left out without a word either: the build fails, naming it.
+copy "$tmp/hidden"
+mkdir -p "$tmp/hidden/adapters"
+printf 'name: hidden\n' >"$tmp/hidden/adapters/.hidden.yml"
+git -C "$tmp/hidden" add adapters/.hidden.yml
+git -C "$tmp/hidden" -c user.name=test -c user.email=test@invalid commit -q -m hidden
+if ! build "$tmp/hidden" >/dev/null 2>&1 && grep -q 'adapters/.hidden.yml' "$tmp/hidden.log"; then
+  ok test_build_refuses_hidden_file
+else
+  fail test_build_refuses_hidden_file "a build with adapters/.hidden.yml did not fail naming it"
+fi
+
+# A symlink named *.yml is not an adapter: install would follow it and put a file of the build
+# machine into the RPM. The build fails, naming it.
+copy "$tmp/link"
+mkdir -p "$tmp/link/adapters"
+ln -s /etc/passwd "$tmp/link/adapters/link.yml"
+git -C "$tmp/link" add adapters/link.yml
+git -C "$tmp/link" -c user.name=test -c user.email=test@invalid commit -q -m link
+if ! build "$tmp/link" >/dev/null 2>&1 && grep -q 'adapters/link.yml' "$tmp/link.log"; then
+  ok test_build_refuses_symlink
+else
+  fail test_build_refuses_symlink "a build with the symlink adapters/link.yml did not fail naming it"
+fi
+
 # The build is of the commit: a file that is not committed is not in it.
 copy "$tmp/stray"
 mkdir -p "$tmp/stray/adapters"
