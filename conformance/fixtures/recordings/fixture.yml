@@ -1,0 +1,278 @@
+# The recorded answers of `fixture`, a tool invented for the tests of the runner.
+# It is written for the cases of the suites, and stands for no real tool.
+values:
+  project: example/project
+
+calls:
+  # tracker issue_text
+  - argv: [fixture, issue, show, "1", --project, example/project, --field, text]
+    stdin: ""
+    exit: 0
+    stdout: "The text of issue 1.\n"
+    stderr: ""
+  - argv: [fixture, issue, show, "2", --project, example/project, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such issue 2\n"
+  - argv: [fixture, issue, show, "3", --project, example/project, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/project\n"
+  - argv: [fixture, issue, show, "4", --project, example/project, --field, text]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, issue, show, "5", --project, example/project, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: cannot connect to fixture.example\n"
+  - argv: [fixture, issue, show, "6", --project, example/project, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, issue, show, "7", --project, example/project, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"
+  # tracker issue_address: two lists, the second only where the first succeeds
+  - argv: [fixture, issue, show, "1", --project, example/project]
+    stdin: ""
+    exit: 0
+    stdout: "Issue 1 of example/project: The first issue\nopen\n\nThe text of issue 1.\n"
+    stderr: ""
+  - argv: [fixture, issue, comments, "1", --project, example/project]
+    stdin: ""
+    exit: 0
+    stdout: "No comments.\n"
+    stderr: ""
+  - argv: [fixture, issue, show, "2", --project, example/project]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such issue 2\n"
+  - argv: [fixture, issue, show, "3", --project, example/project]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/project\n"
+  - argv: [fixture, issue, show, "4", --project, example/project]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, issue, show, "5", --project, example/project]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: cannot connect to fixture.example\n"
+  - argv: [fixture, issue, show, "6", --project, example/project]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, issue, show, "7", --project, example/project]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"
+  # change change_text
+  - argv: [fixture, change, show, "1", --project, example/project, --field, text]
+    stdin: ""
+    exit: 0
+    stdout: "The text of change 1.\n"
+    stderr: ""
+  - argv: [fixture, change, show, "2", --project, example/project, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such change 2\n"
+  - argv: [fixture, change, show, "3", --project, example/project, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/project\n"
+  - argv: [fixture, change, show, "4", --project, example/project, --field, text]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, change, show, "5", --project, example/project, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: timed out waiting for fixture.example\n"
+  - argv: [fixture, change, show, "6", --project, example/project, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, change, show, "7", --project, example/project, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"
+  # change change_address
+  - argv: [fixture, change, show, "1", --project, example/project]
+    stdin: ""
+    exit: 0
+    stdout: "Change 1 of example/project: The first change\nopen, from with-change\n\nThe text of change 1.\n"
+    stderr: ""
+  - argv: [fixture, change, show, "2", --project, example/project]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such change 2\n"
+  - argv: [fixture, change, show, "3", --project, example/project]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/project\n"
+  - argv: [fixture, change, show, "4", --project, example/project]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, change, show, "5", --project, example/project]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: timed out waiting for fixture.example\n"
+  - argv: [fixture, change, show, "6", --project, example/project]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, change, show, "7", --project, example/project]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"
+  # change change_of_branch
+  - argv: [fixture, change, find, --project, example/project, --branch, with-change, --format, json]
+    stdin: ""
+    exit: 0
+    stdout: "[{\"number\": 1, \"branch\": \"with-change\"}]\n"
+    stderr: ""
+  - argv: [fixture, change, find, --project, example/project, --branch, without-change, --format, json]
+    stdin: ""
+    exit: 0
+    stdout: "[]\n"
+    stderr: ""
+  - argv: [fixture, change, find, --project, example/project, --branch, not-found, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such project example/project\n"
+  - argv: [fixture, change, find, --project, example/project, --branch, no-access, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/project\n"
+  - argv: [fixture, change, find, --project, example/project, --branch, not-signed-in, --format, json]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, change, find, --project, example/project, --branch, unreachable, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: timed out waiting for fixture.example\n"
+  - argv: [fixture, change, find, --project, example/project, --branch, rate-limited, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, change, find, --project, example/project, --branch, refused, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"
+  # change draft_change: the description is given on standard input
+  - argv: [fixture, change, open, --project, example/project, --branch, new-change, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 0
+    stdout: "https://fixture.example/example/project/changes/10\n"
+    stderr: ""
+  - argv: [fixture, change, open, --project, example/project, --branch, not-found, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such branch not-found\n"
+  - argv: [fixture, change, open, --project, example/project, --branch, no-access, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/project\n"
+  - argv: [fixture, change, open, --project, example/project, --branch, not-signed-in, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, change, open, --project, example/project, --branch, unreachable, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "fixture: timed out waiting for fixture.example\n"
+  - argv: [fixture, change, open, --project, example/project, --branch, rate-limited, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, change, open, --project, example/project, --branch, refused, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"
+  # ci change_checks
+  - argv: [fixture, checks, "1", --project, example/project, --format, json]
+    stdin: ""
+    exit: 0
+    stdout: "[{\"name\": \"build\", \"state\": \"passing\"}, {\"name\": \"test\", \"state\": \"passing\"}]\n"
+    stderr: ""
+  - argv: [fixture, checks, "8", --project, example/project, --format, json]
+    stdin: ""
+    exit: 0
+    stdout: "[{\"name\": \"build\", \"state\": \"passing\"}, {\"name\": \"test\", \"state\": \"failing\"}]\n"
+    stderr: ""
+  - argv: [fixture, checks, "9", --project, example/project, --format, json]
+    stdin: ""
+    exit: 3
+    stdout: ""
+    stderr: "fixture: no checks for change 9\n"
+  - argv: [fixture, checks, "2", --project, example/project, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such change 2\n"
+  - argv: [fixture, checks, "3", --project, example/project, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/project\n"
+  - argv: [fixture, checks, "4", --project, example/project, --format, json]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, checks, "5", --project, example/project, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: timed out waiting for fixture.example\n"
+  - argv: [fixture, checks, "6", --project, example/project, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, checks, "7", --project, example/project, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"
