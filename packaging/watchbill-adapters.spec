@@ -36,6 +36,11 @@ install -d -m 0755 %{buildroot}%{_datadir}/watchbill/adapters
 # Every file adapters/*.yml. The package may hold none. Anything under adapters/ that is not a
 # regular file named *.yml, or that starts with a dot, stops the build, naming it: wb reads every
 # file of the folder, so none is left out without a word, and a symlink is not followed into the RPM.
+# adapters itself is a real folder or is not there: a symlink is not followed, and a file is no folder.
+if [ -L adapters ] || { [ -e adapters ] && [ ! -d adapters ]; }; then
+  echo "adapters is not a real folder: it is a symlink or a file" >&2
+  exit 1
+fi
 if [ -d adapters ]; then
   other=$(find adapters -mindepth 1 \( ! -type f -o ! -name '*.yml' -o -name '.*' \) -print)
   if [ -n "$other" ]; then
