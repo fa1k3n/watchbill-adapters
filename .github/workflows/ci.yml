@@ -31,6 +31,56 @@ jobs:
       - name: The specs
         run: rpmlint packaging/watchbill-adapters.spec packaging/test/standin.spec
 
+  # The runner of the conformance suites is built and tested, and run on every adapter of the
+  # checkout. Issue #3.
+  conformance:
+    name: conformance (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: fedora
+            image: registry.fedoraproject.org/fedora:45
+            prepare: dnf install -y git-core tar gzip findutils
+          - name: el9
+            image: docker.io/library/almalinux:9
+            prepare: dnf install -y dnf-plugins-core && dnf config-manager --set-enabled crb && dnf install -y epel-release && dnf install -y git-core tar gzip findutils
+    container:
+      image: ${{ matrix.image }}
+    env:
+      RUSTFLAGS: -D warnings
+    steps:
+      - name: Tools that the checkout needs
+        run: ${{ matrix.prepare }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust, the crates and jq, from the distribution's packages
+        run: dnf install -y --setopt=tsflags= cargo rust rust-yaml-rust2-devel jq
+      - name: rustfmt and clippy, from Fedora's packages
+        if: matrix.name == 'fedora'
+        run: dnf install -y --setopt=tsflags= rustfmt clippy
+      # Cargo reads conformance/.cargo/config.toml only from that folder: the crates come from the
+      # distribution's folder, offline, and nothing is fetched from crates.io.
+      - name: The tests of the runner
+        working-directory: conformance
+        run: cargo test
+      - name: The formatting (rustfmt.toml)
+        if: matrix.name == 'fedora'
+        working-directory: conformance
+        run: cargo fmt --check
+      - name: The lints (the [lints] of Cargo.toml)
+        if: matrix.name == 'fedora'
+        working-directory: conformance
+        run: cargo clippy --all-targets -- -D warnings
+      - name: The command conform
+        working-directory: conformance
+        run: cargo build --bin conform
+      - name: The suites, on every adapters/*.yml of the checkout (none is not a failure)
+        run: conformance/target/debug/conform
+
   build:
     uses: ./.github/workflows/build.yml
     with:

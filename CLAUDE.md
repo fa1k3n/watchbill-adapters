@@ -81,3 +81,5 @@ The rules below that restate watchbill's are a summary: the rest of watchbill's 
 - **Each kind has a conformance suite** in this repository.
   An adapter is run against recorded answers of its tool, and must give `wb`'s words.
   An adapter is taken when it passes the suites of every kind it names.
+  The suites and their runner are the crate `conformance/`, and the recordings are in `conformance/recordings/`.
+  `conform` runs them on every `adapters/*.yml` of the checkout, and `cargo test` in `conformance/` tests the runner.
