@@ -13,6 +13,8 @@ use crate::run::{self, Outcome};
 pub enum Expect {
     /// This answer, word for word.
     Word(&'static str),
+    /// The answer the recording names for the case, which only the tool knows.
+    Recorded,
     /// Any answer in the shape of the operation (an address, which only the tool knows).
     Shape,
     /// This error word.
@@ -26,8 +28,6 @@ pub struct Case {
     pub operation: &'static str,
     /// Its name in a line of `conform`: `good`, `one`, `none`, `green`, `red`, `pending`, or the error word.
     pub name: &'static str,
-    /// `wb`'s placeholders, each with its value.
-    pub given: Vec<(&'static str, &'static str)>,
     /// What `wb` gives on standard input: the description for `draft_change`, else nothing.
     pub stdin: &'static str,
     pub expect: Expect,
@@ -57,11 +57,11 @@ fn error_input(word: ErrorWord, placeholder: &str) -> &'static str {
 /// The good cases of `operation`: each name, the value of its placeholder, and what wb expects.
 fn good_cases(operation: &str) -> Vec<(&'static str, &'static str, Expect)> {
     match operation {
-        "issue_text" => vec![("good", "1", Expect::Word("The text of issue 1."))],
-        "change_text" => vec![("good", "1", Expect::Word("The text of change 1."))],
+        "issue_text" => vec![("good", "1", Expect::Recorded)],
+        "change_text" => vec![("good", "1", Expect::Recorded)],
         "issue_address" | "change_address" => vec![("good", "1", Expect::Shape)],
         "change_of_branch" => vec![
-            ("one", "with-change", Expect::Word("1")),
+            ("one", "with-change", Expect::Recorded),
             ("none", "without-change", Expect::Word("")),
         ],
         "draft_change" => vec![("good", "new-change", Expect::Shape)],
@@ -84,19 +84,19 @@ pub fn cases(kind: Kind) -> Vec<Case> {
         } else {
             ""
         };
-        let case = |name, value, expect| Case {
+        let _ = placeholder;
+        let case = |name, expect| Case {
             kind,
             operation,
             name,
-            given: vec![(placeholder, value)],
             stdin,
             expect,
         };
-        for (name, value, expect) in good_cases(operation) {
-            all.push(case(name, value, expect));
+        for (name, _, expect) in good_cases(operation) {
+            all.push(case(name, expect));
         }
         for word in ErrorWord::ALL {
-            all.push(case(word.word(), error_input(word, placeholder), Expect::Error(word)));
+            all.push(case(word.word(), Expect::Error(word)));
         }
     }
     all
@@ -106,6 +106,15 @@ pub fn cases(kind: Kind) -> Vec<Case> {
 fn expected(case: &Case) -> String {
     match case.expect {
         Expect::Word(word) => format!("wb expects {:?}", word),
+        // Stub of the test commit: the answers the suite fixed before.
+        Expect::Recorded => format!(
+            "wb expects {:?}",
+            match case.operation {
+                "issue_text" => "The text of issue 1.",
+                "change_text" => "The text of change 1.",
+                _ => "1",
+            }
+        ),
         Expect::Shape => format!("wb expects {}", interface::shape(case.operation)),
         Expect::Error(word) => format!("wb expects the error word {}", word.word()),
     }
@@ -113,13 +122,32 @@ fn expected(case: &Case) -> String {
 
 /// Runs `case` on `adapter`. A failure says what it gave, and what `wb` expects.
 pub fn run_case(adapter: &Adapter, recordings: &Recordings, case: &Case) -> Result<(), String> {
-    let outcome = run::run_operation(adapter, case.operation, &case.given, case.stdin, recordings)
+    // Stub of the test commit: the inputs the suite fixed before.
+    let placeholder = interface::gives(case.operation)[0];
+    let (value, recorded) = match ErrorWord::from_word(case.name) {
+        Some(word) => (error_input(word, placeholder), ""),
+        None => good_cases(case.operation)
+            .into_iter()
+            .find(|(name, _, _)| *name == case.name)
+            .map(|(_, value, _)| {
+                let recorded = match case.operation {
+                    "issue_text" => "The text of issue 1.",
+                    "change_text" => "The text of change 1.",
+                    _ => "1",
+                };
+                (value, recorded)
+            })
+            .unwrap_or_default(),
+    };
+    let given = [(placeholder, value)];
+    let outcome = run::run_operation(adapter, case.operation, &given, case.stdin, recordings)
         .map_err(|fault| format!("{}; {}", fault, expected(case)))?;
     let gave = match &outcome {
         Outcome::Answer(answer) => {
             let in_shape = interface::in_shape(case.operation, answer);
             let passes = match case.expect {
                 Expect::Word(word) => in_shape && answer == word,
+                Expect::Recorded => in_shape && answer == recorded,
                 Expect::Shape => in_shape,
                 Expect::Error(_) => false,
             };

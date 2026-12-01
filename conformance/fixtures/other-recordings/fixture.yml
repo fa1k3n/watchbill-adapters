@@ -1,0 +1,340 @@
+# The recorded answers of `fixture`, the tool invented for the tests, as another project would record them.
+# Its inputs are not those of fixtures/recordings: issues and changes share one series of numbers,
+# and the case no_access is run against another project, a value of the case's own.
+values:
+  project: example/other
+
+cases:
+  issue_text:
+    good: {issue: "12", text: "Issue 12 says what to build."}
+    not_found: {issue: "404"}
+    no_access: {issue: "12", values: {project: example/private}}
+    not_signed_in: {issue: "13"}
+    unreachable: {issue: "14"}
+    rate_limited: {issue: "15"}
+    refused: {issue: "16"}
+  issue_address:
+    good: {issue: "12"}
+    not_found: {issue: "404"}
+    no_access: {issue: "12", values: {project: example/private}}
+    not_signed_in: {issue: "13"}
+    unreachable: {issue: "14"}
+    rate_limited: {issue: "15"}
+    refused: {issue: "16"}
+  change_text:
+    good: {change: "21", text: "Change 21 builds issue 12."}
+    not_found: {change: "404"}
+    no_access: {change: "21", values: {project: example/private}}
+    not_signed_in: {change: "23"}
+    unreachable: {change: "24"}
+    rate_limited: {change: "25"}
+    refused: {change: "26"}
+  change_address:
+    good: {change: "21"}
+    not_found: {change: "404"}
+    no_access: {change: "21", values: {project: example/private}}
+    not_signed_in: {change: "23"}
+    unreachable: {change: "24"}
+    rate_limited: {change: "25"}
+    refused: {change: "26"}
+  change_of_branch:
+    one: {branch: topic/build-12, number: "21"}
+    none: {branch: topic/idle}
+    not_found: {branch: topic/build-12, values: {project: example/gone}}
+    no_access: {branch: topic/build-12, values: {project: example/private}}
+    not_signed_in: {branch: topic/signed-out}
+    unreachable: {branch: topic/far}
+    rate_limited: {branch: topic/busy}
+    refused: {branch: topic/refused}
+  draft_change:
+    good: {branch: topic/build-13}
+    not_found: {branch: topic/no-such-branch}
+    no_access: {branch: topic/build-13, values: {project: example/private}}
+    not_signed_in: {branch: topic/signed-out}
+    unreachable: {branch: topic/far}
+    rate_limited: {branch: topic/busy}
+    refused: {branch: topic/refused}
+  change_checks:
+    green: {change: "21"}
+    red: {change: "22"}
+    pending: {change: "27"}
+    not_found: {change: "404"}
+    no_access: {change: "21", values: {project: example/private}}
+    not_signed_in: {change: "23"}
+    unreachable: {change: "24"}
+    rate_limited: {change: "25"}
+    refused: {change: "26"}
+
+calls:
+  # issue_text
+  - argv: [fixture, issue, show, "12", --project, example/other, --field, text]
+    stdin: ""
+    exit: 0
+    stdout: "Issue 12 says what to build.\n"
+    stderr: ""
+  - argv: [fixture, issue, show, "404", --project, example/other, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such issue 404\n"
+  - argv: [fixture, issue, show, "12", --project, example/private, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/private\n"
+  - argv: [fixture, issue, show, "13", --project, example/other, --field, text]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, issue, show, "14", --project, example/other, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: cannot connect to fixture.example\n"
+  - argv: [fixture, issue, show, "15", --project, example/other, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, issue, show, "16", --project, example/other, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"
+  # issue_address
+  - argv: [fixture, issue, show, "12", --project, example/other]
+    stdin: ""
+    exit: 0
+    stdout: "Issue 12 of example/other: Build it\nopen\n\nIssue 12 says what to build.\n"
+    stderr: ""
+  - argv: [fixture, issue, comments, "12", --project, example/other]
+    stdin: ""
+    exit: 0
+    stdout: "One comment.\n"
+    stderr: ""
+  - argv: [fixture, issue, show, "404", --project, example/other]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such issue 404\n"
+  - argv: [fixture, issue, show, "12", --project, example/private]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/private\n"
+  - argv: [fixture, issue, show, "13", --project, example/other]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, issue, show, "14", --project, example/other]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: cannot connect to fixture.example\n"
+  - argv: [fixture, issue, show, "15", --project, example/other]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, issue, show, "16", --project, example/other]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"
+  # change_text
+  - argv: [fixture, change, show, "21", --project, example/other, --field, text]
+    stdin: ""
+    exit: 0
+    stdout: "Change 21 builds issue 12.\n"
+    stderr: ""
+  - argv: [fixture, change, show, "404", --project, example/other, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such change 404\n"
+  - argv: [fixture, change, show, "21", --project, example/private, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/private\n"
+  - argv: [fixture, change, show, "23", --project, example/other, --field, text]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, change, show, "24", --project, example/other, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: cannot connect to fixture.example\n"
+  - argv: [fixture, change, show, "25", --project, example/other, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, change, show, "26", --project, example/other, --field, text]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"
+  # change_address
+  - argv: [fixture, change, show, "21", --project, example/other]
+    stdin: ""
+    exit: 0
+    stdout: "Change 21 of example/other: Build issue 12\nopen\n"
+    stderr: ""
+  - argv: [fixture, change, show, "404", --project, example/other]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such change 404\n"
+  - argv: [fixture, change, show, "21", --project, example/private]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/private\n"
+  - argv: [fixture, change, show, "23", --project, example/other]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, change, show, "24", --project, example/other]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: cannot connect to fixture.example\n"
+  - argv: [fixture, change, show, "25", --project, example/other]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, change, show, "26", --project, example/other]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"
+  # change_of_branch
+  - argv: [fixture, change, find, --project, example/other, --branch, topic/build-12, --format, json]
+    stdin: ""
+    exit: 0
+    stdout: "[{\"number\": 21, \"branch\": \"topic/build-12\"}]\n"
+    stderr: ""
+  - argv: [fixture, change, find, --project, example/other, --branch, topic/idle, --format, json]
+    stdin: ""
+    exit: 0
+    stdout: "[]\n"
+    stderr: ""
+  - argv: [fixture, change, find, --project, example/gone, --branch, topic/build-12, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such project example/gone\n"
+  - argv: [fixture, change, find, --project, example/private, --branch, topic/build-12, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/private\n"
+  - argv: [fixture, change, find, --project, example/other, --branch, topic/signed-out, --format, json]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, change, find, --project, example/other, --branch, topic/far, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: cannot connect to fixture.example\n"
+  - argv: [fixture, change, find, --project, example/other, --branch, topic/busy, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, change, find, --project, example/other, --branch, topic/refused, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"
+  # draft_change
+  - argv: [fixture, change, open, --project, example/other, --branch, topic/build-13, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 0
+    stdout: "https://fixture.example/example/other/changes/27\n"
+    stderr: ""
+  - argv: [fixture, change, open, --project, example/other, --branch, topic/no-such-branch, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such branch topic/no-such-branch\n"
+  - argv: [fixture, change, open, --project, example/private, --branch, topic/build-13, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/private\n"
+  - argv: [fixture, change, open, --project, example/other, --branch, topic/signed-out, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, change, open, --project, example/other, --branch, topic/far, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "fixture: cannot connect to fixture.example\n"
+  - argv: [fixture, change, open, --project, example/other, --branch, topic/busy, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, change, open, --project, example/other, --branch, topic/refused, --draft, --description, "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"
+  # change_checks
+  - argv: [fixture, checks, "21", --project, example/other, --format, json]
+    stdin: ""
+    exit: 0
+    stdout: "[{\"name\": \"build\", \"state\": \"passing\"}]\n"
+    stderr: ""
+  - argv: [fixture, checks, "22", --project, example/other, --format, json]
+    stdin: ""
+    exit: 0
+    stdout: "[{\"name\": \"build\", \"state\": \"failing\"}]\n"
+    stderr: ""
+  - argv: [fixture, checks, "27", --project, example/other, --format, json]
+    stdin: ""
+    exit: 3
+    stdout: ""
+    stderr: "fixture: no checks for change 27\n"
+  - argv: [fixture, checks, "404", --project, example/other, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: no such change 404\n"
+  - argv: [fixture, checks, "21", --project, example/private, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: permission denied for example/private\n"
+  - argv: [fixture, checks, "23", --project, example/other, --format, json]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "fixture: not signed in; run fixture login\n"
+  - argv: [fixture, checks, "24", --project, example/other, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: cannot connect to fixture.example\n"
+  - argv: [fixture, checks, "25", --project, example/other, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: too many requests; try again later\n"
+  - argv: [fixture, checks, "26", --project, example/other, --format, json]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "fixture: the server said no\n"

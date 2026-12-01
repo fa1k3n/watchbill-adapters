@@ -19,6 +19,19 @@ pub struct Call {
     pub stderr: String,
 }
 
+/// The input of a case of the suites, as the recording of a tool names it in `cases:`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Input {
+    pub operation: String,
+    pub case: String,
+    /// The value of the placeholder `wb` gives the operation: `{issue}`, `{change}` or `{branch}`.
+    pub value: String,
+    /// The answer `wb` expects where only the tool knows it.
+    pub answer: Option<String>,
+    /// The values of the case's own, each with its value.
+    pub values: Vec<(String, String)>,
+}
+
 /// The recorded answers of one tool.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Recording {
@@ -26,10 +39,18 @@ pub struct Recording {
     pub tool: String,
     /// The values the tool was run with, each name with its value, in the order of the file.
     pub values: Vec<(String, String)>,
+    /// The input of each case, from `cases:`.
+    pub cases: Vec<Input>,
     pub calls: Vec<Call>,
 }
 
 impl Recording {
+    /// The input the recording names for the case `case` of `operation`.
+    pub fn input(&self, operation: &str, case: &str) -> Option<&Input> {
+        let _ = (operation, case);
+        todo!("the stub of the test commit")
+    }
+
     /// The call run with exactly these words and this standard input, where it was recorded.
     pub fn answer(&self, argv: &[String], stdin: &str) -> Option<&Call> {
         self.calls.iter().find(|call| call.argv == argv && call.stdin == stdin)
@@ -79,7 +100,7 @@ fn read_call(node: &Node) -> Result<Call, String> {
 }
 
 fn read(top: &Node, tool: String) -> Result<Recording, String> {
-    keys(top, &["values", "calls"], &["calls"])?;
+    keys(top, &["values", "cases", "calls"], &["calls"])?;
     let values = match top.get("values") {
         None => Vec::new(),
         Some(values) => values
@@ -103,7 +124,12 @@ fn read(top: &Node, tool: String) -> Result<Recording, String> {
         }
         calls.push(call);
     }
-    Ok(Recording { tool, values, calls })
+    Ok(Recording {
+        tool,
+        values,
+        cases: Vec::new(),
+        calls,
+    })
 }
 
 /// Reads the recording at `path`.

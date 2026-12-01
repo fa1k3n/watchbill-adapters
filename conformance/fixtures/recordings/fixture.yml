@@ -1,7 +1,69 @@
 # The recorded answers of `fixture`, a tool invented for the tests of the runner.
-# It is written for the cases of the suites, and stands for no real tool.
+# It stands for no real tool. Its `cases:` names the input of each case of the suites.
 values:
   project: example/project
+
+# The input of each case of the suites, and the answer it is to give where only the tool knows it.
+cases:
+  issue_text:
+    good: {issue: "1", text: "The text of issue 1."}
+    not_found: {issue: "2"}
+    no_access: {issue: "3"}
+    not_signed_in: {issue: "4"}
+    unreachable: {issue: "5"}
+    rate_limited: {issue: "6"}
+    refused: {issue: "7"}
+  issue_address:
+    good: {issue: "1"}
+    not_found: {issue: "2"}
+    no_access: {issue: "3"}
+    not_signed_in: {issue: "4"}
+    unreachable: {issue: "5"}
+    rate_limited: {issue: "6"}
+    refused: {issue: "7"}
+  change_text:
+    good: {change: "1", text: "The text of change 1."}
+    not_found: {change: "2"}
+    no_access: {change: "3"}
+    not_signed_in: {change: "4"}
+    unreachable: {change: "5"}
+    rate_limited: {change: "6"}
+    refused: {change: "7"}
+  change_address:
+    good: {change: "1"}
+    not_found: {change: "2"}
+    no_access: {change: "3"}
+    not_signed_in: {change: "4"}
+    unreachable: {change: "5"}
+    rate_limited: {change: "6"}
+    refused: {change: "7"}
+  change_of_branch:
+    one: {branch: with-change, number: "1"}
+    none: {branch: without-change}
+    not_found: {branch: not-found}
+    no_access: {branch: no-access}
+    not_signed_in: {branch: not-signed-in}
+    unreachable: {branch: unreachable}
+    rate_limited: {branch: rate-limited}
+    refused: {branch: refused}
+  draft_change:
+    good: {branch: new-change}
+    not_found: {branch: not-found}
+    no_access: {branch: no-access}
+    not_signed_in: {branch: not-signed-in}
+    unreachable: {branch: unreachable}
+    rate_limited: {branch: rate-limited}
+    refused: {branch: refused}
+  change_checks:
+    green: {change: "1"}
+    red: {change: "8"}
+    pending: {change: "9"}
+    not_found: {change: "2"}
+    no_access: {change: "3"}
+    not_signed_in: {change: "4"}
+    unreachable: {change: "5"}
+    rate_limited: {change: "6"}
+    refused: {change: "7"}
 
 calls:
   # tracker issue_text

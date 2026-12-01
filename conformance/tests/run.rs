@@ -375,3 +375,60 @@ fn test_the_output_of_a_failing_call_is_never_the_answer() {
         error(ErrorWord::Refused)
     );
 }
+
+#[test]
+fn test_a_later_list_that_fails_ends_the_operation_and_the_first_lists_output_is_not_the_answer() {
+    let text = with(
+        &fixture_recording(),
+        "    exit: 0\n    stdout: \"No comments.\\n\"\n    stderr: \"\"",
+        "    exit: 1\n    stdout: \"No comments.\\n\"\n    stderr: \"fixture: no such issue 1\\n\"",
+    );
+    let setup = setup(&good_adapter(), &text);
+    assert_eq!(
+        setup.run("issue_address", &[("issue", "1")], ""),
+        error(ErrorWord::NotFound)
+    );
+}
+
+#[test]
+fn test_the_answer_is_without_its_trailing_carriage_return_and_line_end() {
+    let text = with(
+        &fixture_recording(),
+        "stdout: \"The text of issue 1.\\n\"",
+        "stdout: \"The text of issue 1.\\r\\n\"",
+    );
+    let setup = setup(&good_adapter(), &text);
+    assert_eq!(
+        setup.run("issue_text", &[("issue", "1")], ""),
+        answer("The text of issue 1.")
+    );
+}
+
+#[test]
+fn test_a_list_of_words_not_recorded_is_said_on_one_line_each_word_not_plain_in_quotes() {
+    let fault = Fault::NotRecorded {
+        argv: ["fixture", "issue", "show", "a\nb", "two words", ""]
+            .map(str::to_string)
+            .to_vec(),
+        stdin: String::new(),
+    };
+    let said = fault.to_string();
+    assert_eq!(said.lines().count(), 1, "{}", said);
+    assert!(
+        said.contains("`fixture issue show \"a\\nb\" \"two words\" \"\"`"),
+        "{}",
+        said
+    );
+    let fault = Fault::NotRecorded {
+        argv: words("fixture change open --description -"),
+        stdin: "Two\nlines.\n".to_string(),
+    };
+    let said = fault.to_string();
+    assert_eq!(said.lines().count(), 1, "{}", said);
+    assert!(said.contains("`fixture change open --description -`"), "{}", said);
+}
+
+#[test]
+fn test_jq_is_given_no_environment_but_its_path() {
+    assert_eq!(run::run_jq("env | keys | join(\",\")", "null").unwrap(), "PATH\n");
+}

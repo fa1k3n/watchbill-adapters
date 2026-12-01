@@ -170,6 +170,43 @@ fn test_conform_with_no_adapter_in_the_checkout_is_not_a_failure() {
 }
 
 #[test]
+fn test_two_recordings_with_different_inputs_both_pass() {
+    for recordings in ["fixtures/recordings", "fixtures/other-recordings"] {
+        let ran = conform(
+            &crate_folder(),
+            &["--recordings", recordings, "fixtures/adapters/good.yml"],
+        );
+        assert_eq!(
+            ran.lines,
+            all_ok("fixtures/adapters/good.yml"),
+            "{}: {}",
+            recordings,
+            ran.errors
+        );
+        assert_eq!(ran.status, 0, "{}", recordings);
+    }
+}
+
+#[test]
+fn test_conform_refuses_a_name_with_a_slash_among_the_adapters_of_the_package() {
+    let folder = checkout();
+    folder.write(
+        "adapters/fixture.yml",
+        &common::with(&good_adapter(), "name: fixture", "name: myteam/fixture"),
+    );
+    let ran = conform(&folder.path, &[]);
+    assert_eq!(ran.status, 1, "{}", ran.errors);
+    assert_eq!(ran.lines.len(), 1, "{:?}", ran.lines);
+    let line = &ran.lines[0];
+    assert!(line.starts_with("FAILED adapters/fixture.yml - - load: "), "{}", line);
+    assert!(line.contains("myteam/fixture") && line.contains('/'), "{}", line);
+    // A file given by hand may have any name in its form.
+    let ran = conform(&folder.path, &["adapters/fixture.yml"]);
+    assert_eq!(ran.lines, all_ok("adapters/fixture.yml"), "{}", ran.errors);
+    assert_eq!(ran.status, 0);
+}
+
+#[test]
 fn test_conform_used_wrongly_exits_2() {
     let folder = checkout();
     for args in [

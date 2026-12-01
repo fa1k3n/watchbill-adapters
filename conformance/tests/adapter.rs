@@ -421,3 +421,132 @@ fn test_a_name_is_a_text() {
     refused(&with(&good_adapter(), "name: fixture", "name: [fixture]"));
     refused(&with(&good_adapter(), "name: fixture", "name: yes"));
 }
+
+#[test]
+fn test_a_result_that_starts_with_a_dash_is_refused_naming_it() {
+    // jq reads a first word that starts with `-` as an option, not as the program.
+    for written in ["--slurp", "-n", "-"] {
+        let text = with(
+            &good_adapter(),
+            "result: \".[].number\"",
+            &format!("result: \"{}\"", written),
+        );
+        let refusal = refused(&text);
+        assert_eq!(
+            named(&refusal),
+            vec![(Some(Kind::Change), Some("change_of_branch".to_string()))]
+        );
+        let message = refusal.to_string();
+        assert!(
+            message.contains("result") && message.contains(&format!("{:?}", written)),
+            "{}",
+            message
+        );
+    }
+}
+
+#[test]
+fn test_otherwise_stands_only_as_the_last_entry_of_errors() {
+    let text = with(
+        &good_adapter(),
+        "errors:\n  - exit: 4\n",
+        "errors:\n  - otherwise: refused\n  - exit: 4\n",
+    );
+    let message = refused(&text).to_string();
+    assert!(message.contains("otherwise") && message.contains("last"), "{}", message);
+    let text = with(
+        &good_adapter(),
+        "    errors:\n      - exit: 3\n",
+        "    errors:\n      - otherwise: refused\n      - exit: 3\n",
+    );
+    let refusal = refused(&text);
+    assert_eq!(
+        named(&refusal),
+        vec![(Some(Kind::Ci), Some("change_checks".to_string()))]
+    );
+    assert!(refusal.to_string().contains("otherwise"), "{}", refusal);
+}
+
+#[test]
+fn test_a_kind_named_twice_is_refused_naming_it() {
+    let text = with(
+        &good_adapter(),
+        "kinds: [tracker, change, ci]",
+        "kinds: [tracker, change, ci, tracker]",
+    );
+    let message = refused(&text).to_string();
+    assert!(message.contains("tracker") && message.contains("twice"), "{}", message);
+}
+
+#[test]
+fn test_an_output_pattern_with_an_empty_alternative_is_refused_naming_it() {
+    for written in ["no such|", "|no such", "no such||nothing", "|"] {
+        let text = with(
+            &good_adapter(),
+            "output: \"no such\"",
+            &format!("output: \"{}\"", written),
+        );
+        let message = refused(&text).to_string();
+        assert!(message.contains(&format!("{:?}", written)), "{}", message);
+    }
+}
+
+#[test]
+fn test_a_name_is_held_to_its_form() {
+    for written in [
+        "-fixture",
+        ".fixture",
+        "a/b/c",
+        "my fixture",
+        "/fixture",
+        "fixture/",
+        "fix:ture",
+        "myorg/.fixture",
+        "myorg/-fixture",
+        "fïxture",
+    ] {
+        let text = with(&good_adapter(), "name: fixture", &format!("name: \"{}\"", written));
+        let message = refused(&text).to_string();
+        assert!(message.contains(written), "{}", message);
+    }
+    for written in ["myorg/fixture", "fix.ture_1-a", "Fixture2"] {
+        let text = with(&good_adapter(), "name: fixture", &format!("name: \"{}\"", written));
+        assert_eq!(load(&text).unwrap().name, written);
+    }
+}
+
+#[test]
+fn test_draft_change_without_its_standard_input_is_refused_naming_it() {
+    let refusal = refused(&with(&good_adapter(), "    stdin: description\n", ""));
+    assert_eq!(
+        named(&refusal),
+        vec![(Some(Kind::Change), Some("draft_change".to_string()))]
+    );
+    assert!(refusal.to_string().contains("stdin: description"), "{}", refusal);
+}
+
+#[test]
+fn test_a_value_named_as_a_placeholder_of_wb_is_refused_naming_it() {
+    for name in ["issue", "change", "branch"] {
+        let text = with(
+            &good_adapter(),
+            "  project: owner/name\n",
+            &format!("  project: owner/name\n  {}: x\n", name),
+        );
+        let message = refused(&text).to_string();
+        assert!(message.contains(&format!("`{}`", name)), "{}", message);
+    }
+}
+
+#[test]
+fn test_a_value_whose_name_is_not_a_placeholder_name_is_refused_naming_it() {
+    for name in ["Repo", "my-repo", "two words", "a.b"] {
+        let text = with(
+            &good_adapter(),
+            "  project: owner/name\n",
+            &format!("  project: owner/name\n  \"{}\": x\n", name),
+        );
+        let message = refused(&text).to_string();
+        assert!(message.contains(&format!("`{}`", name)), "{}", message);
+    }
+}

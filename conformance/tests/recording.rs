@@ -4,7 +4,7 @@
 mod common;
 
 use common::{fixture_recording, with};
-use conformance::recording::{self, Call, Recording, Recordings};
+use conformance::recording::{self, Call, Input, Recording, Recordings};
 
 const ONE_CALL: &str = "values:
   project: example/project
@@ -168,4 +168,72 @@ fn test_a_folder_with_a_recording_refused_is_refused_naming_it() {
     folder.write("broken.yml", "calls: [\n");
     let message = Recordings::load(&folder.path).unwrap_err().to_string();
     assert!(message.contains("broken.yml"), "{}", message);
+}
+
+// `cases:`: the input of each case, and the answer only the tool knows (#3, finding 1 of the review).
+
+/// `ONE_CALL` with `cases:` holding `entries`, each a line under it.
+fn with_cases(entries: &str) -> String {
+    format!("{}cases:\n{}", ONE_CALL, entries)
+}
+
+#[test]
+fn test_the_cases_of_a_recording_are_read() {
+    let recording = load(&fixture_recording()).unwrap();
+    assert_eq!(recording.cases.len(), 52);
+    assert_eq!(
+        recording.input("issue_text", "good"),
+        Some(&Input {
+            operation: "issue_text".to_string(),
+            case: "good".to_string(),
+            value: "1".to_string(),
+            answer: Some("The text of issue 1.".to_string()),
+            values: Vec::new(),
+        })
+    );
+    assert_eq!(recording.input("change_checks", "red").unwrap().value, "8");
+    assert_eq!(
+        recording.input("change_of_branch", "one").unwrap().answer.as_deref(),
+        Some("1")
+    );
+    assert_eq!(recording.input("change_of_branch", "none").unwrap().answer, None);
+    assert!(recording.input("issue_text", "green").is_none());
+    assert!(recording.input("issue_close", "good").is_none());
+    // A recording may leave `cases:` out: a tool of a later list needs none.
+    assert!(load(ONE_CALL).unwrap().cases.is_empty());
+}
+
+#[test]
+fn test_a_case_may_carry_values_of_its_own() {
+    let text = with_cases("  issue_text:\n    no_access: {issue: \"1\", values: {project: example/private}}\n");
+    let recording = load(&text).unwrap();
+    assert_eq!(
+        recording.input("issue_text", "no_access").unwrap().values,
+        vec![("project".to_string(), "example/private".to_string())]
+    );
+}
+
+#[test]
+fn test_each_case_of_cases_is_held_to_its_form_naming_it() {
+    for (entries, named) in [
+        ("  issue_close:\n    good: {issue: \"1\"}\n", "issue_close"),
+        ("  issue_text:\n    fine: {issue: \"1\"}\n", "fine"),
+        ("  issue_text:\n    not_found: {change: \"2\"}\n", "issue"),
+        ("  issue_text:\n    not_found: {}\n", "issue"),
+        ("  issue_text:\n    not_found: {issue: 2}\n", "quotes"),
+        ("  issue_text:\n    not_found: {issue: \"\"}\n", "not_found"),
+        ("  issue_text:\n    good: {issue: \"1\"}\n", "text"),
+        ("  issue_text:\n    not_found: {issue: \"2\", text: \"A text.\"}\n", "text"),
+        ("  change_of_branch:\n    one: {branch: with-change}\n", "number"),
+        ("  change_of_branch:\n    one: {branch: with-change, number: \"01\"}\n", "number"),
+        ("  change_of_branch:\n    one: {branch: with-change, number: \"\"}\n", "number"),
+        ("  change_of_branch:\n    none: {branch: without-change, number: \"1\"}\n", "number"),
+        ("  issue_text:\n    not_found: {issue: \"2\", when: today}\n", "when"),
+        ("  issue_text:\n    not_found: {issue: \"2\", values: {owner: x}}\n", "owner"),
+        ("  issue_text:\n    not_found: {issue: \"2\", values: [x]}\n", "values"),
+        ("  issue_text: [not_found]\n", "issue_text"),
+    ] {
+        let message = refused(&with_cases(entries));
+        assert!(message.contains(named), "{:?}: {}", entries, message);
+    }
 }

@@ -1,8 +1,9 @@
 //! The suites: the cases of each kind, the same for every adapter, and what makes a case pass.
+//! The input of each case, and the answer only the tool knows, are named by the recording of the tool.
 
 mod common;
 
-use common::{fixture_recording, good_adapter, with};
+use common::{fixture_recording, fixtures, good_adapter, with};
 use conformance::adapter::{self, Adapter};
 use conformance::interface::{ErrorWord, Kind};
 use conformance::recording::Recordings;
@@ -10,8 +11,8 @@ use conformance::suite::{self, Case, Expect};
 
 const DESCRIPTION: &str = "The description of the new change.\n";
 
-/// The error words, each with the input of its case: issues and changes 2 to 7, and a branch named
-/// after the word.
+/// The error words, each with the input the fixture's recording names for its case: issues and
+/// changes 2 to 7, and a branch named after the word.
 const ERRORS: [(ErrorWord, &str, &str); 6] = [
     (ErrorWord::NotFound, "2", "not-found"),
     (ErrorWord::NoAccess, "3", "no-access"),
@@ -21,19 +22,12 @@ const ERRORS: [(ErrorWord, &str, &str); 6] = [
     (ErrorWord::Refused, "7", "refused"),
 ];
 
-fn case(
-    kind: Kind,
-    operation: &'static str,
-    name: &'static str,
-    given: (&'static str, &'static str),
-    expect: Expect,
-) -> Case {
+fn case(kind: Kind, operation: &'static str, name: &'static str, expect: Expect) -> Case {
     let stdin = if operation == "draft_change" { DESCRIPTION } else { "" };
     Case {
         kind,
         operation,
         name,
-        given: vec![given],
         stdin,
         expect,
     }
@@ -41,17 +35,9 @@ fn case(
 
 /// The good cases of an operation, then one for each error word.
 fn cases_of(kind: Kind, operation: &'static str, good: Vec<Case>) -> Vec<Case> {
-    let placeholder = conformance::interface::gives(operation)[0];
     let mut all = good;
-    for (word, number, branch) in ERRORS {
-        let value = if placeholder == "branch" { branch } else { number };
-        all.push(case(
-            kind,
-            operation,
-            word.word(),
-            (placeholder, value),
-            Expect::Error(word),
-        ));
+    for (word, _, _) in ERRORS {
+        all.push(case(kind, operation, word.word(), Expect::Error(word)));
     }
     all
 }
@@ -62,18 +48,12 @@ fn expected(kind: Kind) -> Vec<Case> {
             cases_of(
                 kind,
                 "issue_text",
-                vec![case(
-                    kind,
-                    "issue_text",
-                    "good",
-                    ("issue", "1"),
-                    Expect::Word("The text of issue 1."),
-                )],
+                vec![case(kind, "issue_text", "good", Expect::Recorded)],
             ),
             cases_of(
                 kind,
                 "issue_address",
-                vec![case(kind, "issue_address", "good", ("issue", "1"), Expect::Shape)],
+                vec![case(kind, "issue_address", "good", Expect::Shape)],
             ),
         ]
         .concat(),
@@ -81,49 +61,25 @@ fn expected(kind: Kind) -> Vec<Case> {
             cases_of(
                 kind,
                 "change_text",
-                vec![case(
-                    kind,
-                    "change_text",
-                    "good",
-                    ("change", "1"),
-                    Expect::Word("The text of change 1."),
-                )],
+                vec![case(kind, "change_text", "good", Expect::Recorded)],
             ),
             cases_of(
                 kind,
                 "change_address",
-                vec![case(kind, "change_address", "good", ("change", "1"), Expect::Shape)],
+                vec![case(kind, "change_address", "good", Expect::Shape)],
             ),
             cases_of(
                 kind,
                 "change_of_branch",
                 vec![
-                    case(
-                        kind,
-                        "change_of_branch",
-                        "one",
-                        ("branch", "with-change"),
-                        Expect::Word("1"),
-                    ),
-                    case(
-                        kind,
-                        "change_of_branch",
-                        "none",
-                        ("branch", "without-change"),
-                        Expect::Word(""),
-                    ),
+                    case(kind, "change_of_branch", "one", Expect::Recorded),
+                    case(kind, "change_of_branch", "none", Expect::Word("")),
                 ],
             ),
             cases_of(
                 kind,
                 "draft_change",
-                vec![case(
-                    kind,
-                    "draft_change",
-                    "good",
-                    ("branch", "new-change"),
-                    Expect::Shape,
-                )],
+                vec![case(kind, "draft_change", "good", Expect::Shape)],
             ),
         ]
         .concat(),
@@ -131,17 +87,31 @@ fn expected(kind: Kind) -> Vec<Case> {
             kind,
             "change_checks",
             vec![
-                case(kind, "change_checks", "green", ("change", "1"), Expect::Word("green")),
-                case(kind, "change_checks", "red", ("change", "8"), Expect::Word("red")),
-                case(
-                    kind,
-                    "change_checks",
-                    "pending",
-                    ("change", "9"),
-                    Expect::Word("pending"),
-                ),
+                case(kind, "change_checks", "green", Expect::Word("green")),
+                case(kind, "change_checks", "red", Expect::Word("red")),
+                case(kind, "change_checks", "pending", Expect::Word("pending")),
             ],
         ),
+    }
+}
+
+/// The input the fixture's recording names for each case, and the answer it names where it names one.
+fn fixture_input(operation: &str, name: &str) -> (&'static str, Option<&'static str>) {
+    let branch = conformance::interface::gives(operation)[0] == "branch";
+    if let Some((_, number, branch_name)) = ERRORS.iter().find(|(word, _, _)| word.word() == name) {
+        return (if branch { branch_name } else { number }, None);
+    }
+    match (operation, name) {
+        ("issue_text", "good") => ("1", Some("The text of issue 1.")),
+        ("change_text", "good") => ("1", Some("The text of change 1.")),
+        ("issue_address" | "change_address", "good") => ("1", None),
+        ("change_of_branch", "one") => ("with-change", Some("1")),
+        ("change_of_branch", "none") => ("without-change", None),
+        ("draft_change", "good") => ("new-change", None),
+        ("change_checks", "green") => ("1", None),
+        ("change_checks", "red") => ("8", None),
+        ("change_checks", "pending") => ("9", None),
+        _ => panic!("no input for {} {}", operation, name),
     }
 }
 
@@ -166,6 +136,20 @@ fn the_case(kind: Kind, operation: &str, name: &str) -> Case {
 fn test_the_cases_of_each_kind_are_those_the_recordings_are_made_for() {
     for kind in Kind::ALL {
         assert_eq!(suite::cases(kind), expected(kind), "{:?}", kind);
+    }
+    // The inputs the suite fixed before are now the fixture's recording's.
+    let recordings = Recordings::load(&fixtures().join("recordings")).unwrap();
+    let recording = recordings.of("fixture").unwrap();
+    for kind in Kind::ALL {
+        for case in suite::cases(kind) {
+            let input = recording
+                .input(case.operation, case.name)
+                .unwrap_or_else(|| panic!("no input for {} {}", case.operation, case.name));
+            let (value, answer) = fixture_input(case.operation, case.name);
+            assert_eq!(input.value, value, "{} {}", case.operation, case.name);
+            assert_eq!(input.answer.as_deref(), answer, "{} {}", case.operation, case.name);
+            assert!(input.values.is_empty(), "{} {}", case.operation, case.name);
+        }
     }
 }
 
@@ -326,4 +310,96 @@ fn test_a_line_of_what_a_case_gave_is_one_line() {
     let (adapter, recordings, _folder) = load(&good_adapter(), &recording);
     let what = suite::run_case(&adapter, &recordings, &the_case(Kind::Tracker, "issue_text", "good")).unwrap_err();
     assert_eq!(what.lines().count(), 1, "{}", what);
+}
+
+// The inputs of the cases are the recording's (#3, finding 1 of the review).
+
+/// The text of the recording of `fixture` made with other inputs.
+fn other_recording() -> String {
+    std::fs::read_to_string(fixtures().join("other-recordings").join("fixture.yml")).unwrap()
+}
+
+#[test]
+fn test_every_case_passes_on_a_recording_with_other_inputs() {
+    let (adapter, recordings, _folder) = load(&good_adapter(), &other_recording());
+    for kind in Kind::ALL {
+        for case in suite::cases(kind) {
+            assert_eq!(
+                suite::run_case(&adapter, &recordings, &case),
+                Ok(()),
+                "{} {}",
+                case.operation,
+                case.name
+            );
+        }
+    }
+}
+
+#[test]
+fn test_the_answer_wb_expects_where_only_the_tool_knows_it_is_the_recordings() {
+    let recording = with(
+        &fixture_recording(),
+        "good: {issue: \"1\", text: \"The text of issue 1.\"}",
+        "good: {issue: \"1\", text: \"Another text.\"}",
+    );
+    let (adapter, recordings, _folder) = load(&good_adapter(), &recording);
+    let what = suite::run_case(&adapter, &recordings, &the_case(Kind::Tracker, "issue_text", "good")).unwrap_err();
+    assert!(
+        what.contains("\"The text of issue 1.\"") && what.contains("\"Another text.\""),
+        "{}",
+        what
+    );
+    let recording = with(
+        &fixture_recording(),
+        "one: {branch: with-change, number: \"1\"}",
+        "one: {branch: with-change, number: \"2\"}",
+    );
+    let (adapter, recordings, _folder) = load(&good_adapter(), &recording);
+    let what = suite::run_case(
+        &adapter,
+        &recordings,
+        &the_case(Kind::Change, "change_of_branch", "one"),
+    )
+    .unwrap_err();
+    assert!(what.contains("\"1\"") && what.contains("\"2\""), "{}", what);
+}
+
+#[test]
+fn test_a_case_the_recording_names_no_input_for_fails_naming_it() {
+    let recording = with(
+        &fixture_recording(),
+        "    good: {issue: \"1\", text: \"The text of issue 1.\"}\n    not_found: {issue: \"2\"}\n",
+        "    good: {issue: \"1\", text: \"The text of issue 1.\"}\n",
+    );
+    let (adapter, recordings, _folder) = load(&good_adapter(), &recording);
+    let what = suite::run_case(
+        &adapter,
+        &recordings,
+        &the_case(Kind::Tracker, "issue_text", "not_found"),
+    )
+    .unwrap_err();
+    assert!(
+        what.contains("issue_text") && what.contains("not_found") && what.contains("cases"),
+        "{}",
+        what
+    );
+    assert_eq!(what.lines().count(), 1, "{}", what);
+    let good = the_case(Kind::Tracker, "issue_text", "good");
+    assert_eq!(suite::run_case(&adapter, &recordings, &good), Ok(()));
+}
+
+#[test]
+fn test_a_case_runs_with_the_values_of_its_own() {
+    let recording = with(
+        &other_recording(),
+        "    no_access: {issue: \"12\", values: {project: example/private}}\n    not_signed_in: {issue: \"13\"}\n    unreachable: {issue: \"14\"}\n    rate_limited: {issue: \"15\"}\n    refused: {issue: \"16\"}\n  issue_address:",
+        "    no_access: {issue: \"12\"}\n    not_signed_in: {issue: \"13\"}\n    unreachable: {issue: \"14\"}\n    rate_limited: {issue: \"15\"}\n    refused: {issue: \"16\"}\n  issue_address:",
+    );
+    let (adapter, recordings, _folder) = load(&good_adapter(), &recording);
+    let case = the_case(Kind::Tracker, "issue_text", "no_access");
+    // Without its own values, issue 12 of the recording's project is read, which is no case of no_access.
+    let what = suite::run_case(&adapter, &recordings, &case).unwrap_err();
+    assert!(what.contains("no_access"), "{}", what);
+    let (adapter, recordings, _folder) = load(&good_adapter(), &other_recording());
+    assert_eq!(suite::run_case(&adapter, &recordings, &case), Ok(()));
 }
