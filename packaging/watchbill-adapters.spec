@@ -33,10 +33,11 @@ file to a tool, which wb reads and runs.
 
 %install
 install -d -m 0755 %{buildroot}%{_datadir}/watchbill/adapters
-# Every file adapters/*.yml. The package may hold none. Any other file or folder under adapters/
-# stops the build, naming it: wb reads every file of the folder, so none is left out without a word.
+# Every file adapters/*.yml. The package may hold none. Anything under adapters/ that is not a
+# regular file named *.yml, or that starts with a dot, stops the build, naming it: wb reads every
+# file of the folder, so none is left out without a word, and a symlink is not followed into the RPM.
 if [ -d adapters ]; then
-  other=$(find adapters -mindepth 1 \( -type d -o ! -name '*.yml' \) -print)
+  other=$(find adapters -mindepth 1 \( ! -type f -o ! -name '*.yml' -o -name '.*' \) -print)
   if [ -n "$other" ]; then
     echo "adapters/ holds what is not adapters/*.yml: $other" >&2
     exit 1

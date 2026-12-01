@@ -45,7 +45,7 @@ The rules below that restate watchbill's are a summary: the rest of watchbill's 
 - **The version is in the spec alone.**
   A release tag is `<digits>.<digits>.<digits>`, annotated, on `main`, and must be that version (`packaging/check-tag.sh`).
 - **A build is of a commit,** never of the working tree.
-  A file under `adapters/` that is not `*.yml` stops the build.
+  Anything under `adapters/` that is not a regular file named `*.yml`, or is hidden, stops the build.
 - **Built and signed by CI, never by hand.**
   Every RPM is built by `.github/workflows/build.yml`: unsigned for a pull request, signed for the nightly build and the release.
   The key is the secret `RPM_SIGNING_KEY` of the environment `signing`, which the owner allows only for `main` and release tags.
