@@ -17,7 +17,6 @@ concurrency:
 
 jobs:
   changed:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -31,6 +30,10 @@ jobs:
         id: changed
         run: |
           set -eu
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "the nightly build is of main alone, not $GITHUB_REF" >&2
+            exit 1
+          fi
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             echo "started by hand: built whatever changed"
             echo "build=yes" >> "$GITHUB_OUTPUT"
@@ -53,5 +56,3 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       sign: true
-    secrets:
-      RPM_SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}

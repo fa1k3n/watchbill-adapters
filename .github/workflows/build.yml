@@ -1,6 +1,8 @@
 # Builds and tests the RPMs on Fedora and on Enterprise Linux 9, signs them where asked, and keeps
 # them with their SHA256SUMS as the artefact `rpms`. Called by ci.yml, nightly.yml and release.yml,
 # so every RPM is built in one way. Issue #2.
+# The key is the secret of the environment `signing`, never of the repository: the owner allows that
+# environment only for main and for release tags, so a pull request's run cannot read it or sign.
 name: build
 
 on:
@@ -10,9 +12,6 @@ on:
         description: Sign the RPMs with the key of packaging/RPM-GPG-KEY-watchbill-adapters
         type: boolean
         required: true
-    secrets:
-      RPM_SIGNING_KEY:
-        required: false
 
 permissions:
   contents: read
@@ -31,6 +30,8 @@ jobs:
             image: registry.fedoraproject.org/fedora:45
           - name: el9
             image: docker.io/library/almalinux:9
+    # Only a build that signs runs in the environment that holds the key.
+    environment: ${{ inputs.sign && 'signing' || '' }}
     container:
       image: ${{ matrix.image }}
     steps:

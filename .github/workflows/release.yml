@@ -21,19 +21,21 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: The tag is the version of the spec, and annotated
+      - name: The tag is the version of the spec, annotated, and on main
         run: |
           set -eu
-          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME" "+refs/heads/main:refs/remotes/origin/main"
           sh packaging/check-tag.sh "$GITHUB_REF_NAME"
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "the tag $GITHUB_REF_NAME is of $GITHUB_SHA, which is not on main; it is not released" >&2
+            exit 1
+          fi
 
   build:
     needs: check
     uses: ./.github/workflows/build.yml
     with:
       sign: true
-    secrets:
-      RPM_SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
 
   release:
     needs: [check, build]
