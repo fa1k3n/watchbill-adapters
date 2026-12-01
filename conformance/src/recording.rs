@@ -113,7 +113,7 @@ fn read_case(operation: &str, name: &str, node: &Node, values: &[(String, String
     let what = format!("the case {} {}", operation, name);
     let Some(case) = suite::case(operation, name) else {
         let names: Vec<&str> = interface::kind_of(operation)
-            .map(|kind| suite::cases(kind))
+            .map(suite::cases)
             .unwrap_or_default()
             .iter()
             .filter(|case| case.operation == operation)

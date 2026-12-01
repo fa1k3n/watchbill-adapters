@@ -268,7 +268,11 @@ fn test_an_empty_key_is_refused_with_its_line() {
 #[test]
 fn test_a_date_no_calendar_has_is_refused_where_it_stands() {
     let message = refused("a: 1\nb: 2026-02-30\n");
-    assert!(message.contains("line 2") && message.contains("2026-02-30"), "{}", message);
+    assert!(
+        message.contains("line 2") && message.contains("2026-02-30"),
+        "{}",
+        message
+    );
     refused("a: 2026-12-01 25:00:00\n");
 }
 
@@ -336,5 +340,9 @@ fn test_a_file_that_is_not_a_plain_file_is_refused_naming_it() {
     assert!(message.contains("link.yml") && message.contains("plain"), "{}", message);
     std::fs::create_dir_all(folder.path.join("folder.yml")).unwrap();
     let message = yamlfile::load(&folder.path.join("folder.yml")).unwrap_err().to_string();
-    assert!(message.contains("folder.yml") && message.contains("plain"), "{}", message);
+    assert!(
+        message.contains("folder.yml") && message.contains("plain"),
+        "{}",
+        message
+    );
 }

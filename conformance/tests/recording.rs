@@ -223,13 +223,28 @@ fn test_each_case_of_cases_is_held_to_its_form_naming_it() {
         ("  issue_text:\n    not_found: {issue: 2}\n", "quotes"),
         ("  issue_text:\n    not_found: {issue: \"\"}\n", "not_found"),
         ("  issue_text:\n    good: {issue: \"1\"}\n", "text"),
-        ("  issue_text:\n    not_found: {issue: \"2\", text: \"A text.\"}\n", "text"),
+        (
+            "  issue_text:\n    not_found: {issue: \"2\", text: \"A text.\"}\n",
+            "text",
+        ),
         ("  change_of_branch:\n    one: {branch: with-change}\n", "number"),
-        ("  change_of_branch:\n    one: {branch: with-change, number: \"01\"}\n", "number"),
-        ("  change_of_branch:\n    one: {branch: with-change, number: \"\"}\n", "number"),
-        ("  change_of_branch:\n    none: {branch: without-change, number: \"1\"}\n", "number"),
+        (
+            "  change_of_branch:\n    one: {branch: with-change, number: \"01\"}\n",
+            "number",
+        ),
+        (
+            "  change_of_branch:\n    one: {branch: with-change, number: \"\"}\n",
+            "number",
+        ),
+        (
+            "  change_of_branch:\n    none: {branch: without-change, number: \"1\"}\n",
+            "number",
+        ),
         ("  issue_text:\n    not_found: {issue: \"2\", when: today}\n", "when"),
-        ("  issue_text:\n    not_found: {issue: \"2\", values: {owner: x}}\n", "owner"),
+        (
+            "  issue_text:\n    not_found: {issue: \"2\", values: {owner: x}}\n",
+            "owner",
+        ),
         ("  issue_text:\n    not_found: {issue: \"2\", values: [x]}\n", "values"),
         ("  issue_text: [not_found]\n", "issue_text"),
     ] {
