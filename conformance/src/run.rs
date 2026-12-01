@@ -44,12 +44,12 @@ impl fmt::Display for Fault {
             Fault::NoOperation { operation } => write!(formatter, "the adapter has no operation {}", operation),
             Fault::NoRecording { tool } => write!(formatter, "there is no recording of the tool {}", tool),
             Fault::NotRecorded { argv, stdin } if stdin.is_empty() => {
-                write!(formatter, "the recording holds no answer to `{}`", argv.join(" "))
+                write!(formatter, "the recording holds no answer to `{}`", shown(argv))
             }
             Fault::NotRecorded { argv, stdin } => write!(
                 formatter,
                 "the recording holds no answer to `{}` with {:?} on standard input",
-                argv.join(" "),
+                shown(argv),
                 stdin
             ),
             Fault::NoValue { name } => write!(formatter, "nothing gives the placeholder {{{}}}", name),
@@ -62,8 +62,27 @@ impl fmt::Display for Fault {
     }
 }
 
+/// A list of words as one line: each word as it is where it is plain, and in quotes where it is
+/// empty or holds white space, a control character, a quote, a backslash or a backtick.
+fn shown(argv: &[String]) -> String {
+    argv.iter()
+        .map(|word| {
+            let plain = !word.is_empty()
+                && !word
+                    .chars()
+                    .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '"' | '\\' | '`'));
+            if plain {
+                word.clone()
+            } else {
+                format!("{:?}", word)
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// Whether `name` may be the name of a placeholder: lower-case letters, digits and `_`.
-fn placeholder_name(name: &str) -> bool {
+pub fn placeholder_name(name: &str) -> bool {
     !name.is_empty()
         && name
             .bytes()
@@ -123,10 +142,16 @@ pub fn fill(word: &str, given: &[(&str, &str)]) -> Result<String, Fault> {
 }
 
 /// Runs `jq` with the program `program` on `input`, with no shell, and gives its output as text
-/// (`jq -r`).
+/// (`jq -r`). jq is given no environment but `PATH`, to find it: so it reads no `~/.jq`, and `env`
+/// and `$ENV` give the program nothing of the host, and a recorded answer gives one word everywhere.
 pub fn run_jq(program: &str, input: &str) -> Result<String, Fault> {
     let jq_fault = |message: String| Fault::Jq { message };
-    let mut child = Command::new("jq")
+    let mut command = Command::new("jq");
+    command.env_clear();
+    if let Some(path) = std::env::var_os("PATH") {
+        command.env("PATH", path);
+    }
+    let mut child = command
         .arg("-r")
         .arg(program)
         .stdin(Stdio::piped())

@@ -356,9 +356,25 @@ fn read_operation(name: &str, kind: Kind, node: &Node, context: &Context, faults
             Some(given.to_string())
         }
     };
+    if node.get("stdin").is_none() {
+        if let Some(gives) = interface::stdin_of(name) {
+            fault(format!(
+                "it needs `stdin: {}`: wb gives {} the {} on standard input",
+                gives, name, gives
+            ));
+        }
+    }
     let result = match node.get("result").map(Node::text).transpose() {
         Err(reason) => {
             fault(format!("`result` is one text, a jq program: {}", reason));
+            None
+        }
+        // jq reads a first word that starts with `-` as an option, so the program would not be what the file says.
+        Ok(Some(program)) if program.starts_with('-') => {
+            fault(format!(
+                "`result` {:?} starts with `-`, which jq reads as an option and not as the program",
+                program
+            ));
             None
         }
         Ok(result) => result.map(str::to_string),
@@ -502,11 +518,27 @@ fn read(path: &Path, top: &Node) -> Result<Adapter, Vec<FormFault>> {
         Ok(None) => Vec::new(),
         Ok(Some(entries)) => entries
             .iter()
-            .filter_map(|(name, value)| match value.text() {
-                Ok(text) => Some((name.clone(), text.to_string())),
-                Err(reason) => {
-                    faults.file(format!("the value `{}`: {}", name, reason));
-                    None
+            .filter_map(|(name, value)| {
+                if interface::PLACEHOLDERS.contains(&name.as_str()) {
+                    faults.file(format!(
+                        "line {}: the value `{}` has the name of a placeholder wb gives; a value is named otherwise",
+                        value.line, name
+                    ));
+                    return None;
+                }
+                if !run::placeholder_name(name) {
+                    faults.file(format!(
+                        "line {}: the value `{}` is not named as a placeholder is: lower-case letters, digits and `_`",
+                        value.line, name
+                    ));
+                    return None;
+                }
+                match value.text() {
+                    Ok(text) => Some((name.clone(), text.to_string())),
+                    Err(reason) => {
+                        faults.file(format!("the value `{}`: {}", name, reason));
+                        None
+                    }
                 }
             })
             .collect(),

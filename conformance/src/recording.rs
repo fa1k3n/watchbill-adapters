@@ -4,9 +4,17 @@
 //! input (`stdin`), the exit status (`exit`), the standard output (`stdout`) and the standard error
 //! (`stderr`), and `values`: the adapter's values the tool was run with. The runner never starts the
 //! tool: a call is answered from here, or not at all.
+//!
+//! It also holds `cases`: for each operation, the input of each case of the suites, as the tool was
+//! run for it: the value of `{issue}`, `{change}` or `{branch}`, the answer `wb` expects where only
+//! the tool knows it (`text` for `issue_text` and `change_text`, `number` for `change_of_branch` `one`),
+//! and `values` of the case's own, which win over the file's. A recording of a tool that no
+//! operation starts with may leave `cases` out. A case it leaves out fails when it is run.
 
 use std::path::Path;
 
+use crate::interface;
+use crate::suite::{self, Expect};
 use crate::yamlfile::{self, LoadError, Node};
 
 /// One call of the tool, and what it answered.
@@ -47,8 +55,9 @@ pub struct Recording {
 impl Recording {
     /// The input the recording names for the case `case` of `operation`.
     pub fn input(&self, operation: &str, case: &str) -> Option<&Input> {
-        let _ = (operation, case);
-        todo!("the stub of the test commit")
+        self.cases
+            .iter()
+            .find(|input| input.operation == operation && input.case == case)
     }
 
     /// The call run with exactly these words and this standard input, where it was recorded.
@@ -99,6 +108,117 @@ fn read_call(node: &Node) -> Result<Call, String> {
     })
 }
 
+/// Reads one case of `cases`, with the recording's `values`.
+fn read_case(operation: &str, name: &str, node: &Node, values: &[(String, String)]) -> Result<Input, String> {
+    let what = format!("the case {} {}", operation, name);
+    let Some(case) = suite::case(operation, name) else {
+        let names: Vec<&str> = interface::kind_of(operation)
+            .map(|kind| suite::cases(kind))
+            .unwrap_or_default()
+            .iter()
+            .filter(|case| case.operation == operation)
+            .map(|case| case.name)
+            .collect();
+        return Err(format!(
+            "line {}: `cases` names {}, which is not a case of the suites ({})",
+            node.line,
+            what,
+            names.join(", ")
+        ));
+    };
+    let placeholder = interface::gives(operation)[0];
+    let answer_key = match case.expect {
+        Expect::Recorded if operation == "change_of_branch" => Some("number"),
+        Expect::Recorded => Some("text"),
+        _ => None,
+    };
+    let mut allowed = vec![placeholder, "values"];
+    allowed.extend(answer_key);
+    let entries = node.table().map_err(|reason| format!("{}: {}", what, reason))?;
+    if let Some((key, value)) = entries.iter().find(|(key, _)| !allowed.contains(&key.as_str())) {
+        return Err(format!(
+            "line {}: {}: the key `{}` is not one of the case; it has {}",
+            value.line,
+            what,
+            key,
+            allowed.join(", ")
+        ));
+    }
+    let needed = |key: &str, why: &str| {
+        node.get(key)
+            .ok_or_else(|| format!("line {}: {} needs `{}`, {}", node.line, what, key, why))?
+            .text()
+            .map(str::to_string)
+            .map_err(|reason| format!("{}: `{}`: {}", what, key, reason))
+    };
+    let value = needed(placeholder, "the value wb gives the operation")?;
+    if value.is_empty() {
+        return Err(format!("line {}: {}: `{}` is empty", node.line, what, placeholder));
+    }
+    let answer = match answer_key {
+        None => None,
+        Some(key) => {
+            let answer = needed(key, "the answer wb expects of the tool")?;
+            if key == "number" && (answer.is_empty() || !interface::in_shape(operation, &answer)) {
+                return Err(format!(
+                    "line {}: {}: `number` {:?} is not the number of a change: digits, without a leading zero",
+                    node.line, what, answer
+                ));
+            }
+            Some(answer)
+        }
+    };
+    let own = match node.get("values") {
+        None => Vec::new(),
+        Some(own) => own
+            .table()
+            .map_err(|reason| format!("{}: `values`: {}", what, reason))?
+            .iter()
+            .map(|(name, value)| {
+                if !values.iter().any(|(known, _)| known == name) {
+                    return Err(format!(
+                        "line {}: {}: the value `{}` is not one of the recording's `values`",
+                        value.line, what, name
+                    ));
+                }
+                value
+                    .text()
+                    .map(|text| (name.clone(), text.to_string()))
+                    .map_err(|reason| format!("{}: the value `{}`: {}", what, name, reason))
+            })
+            .collect::<Result<_, String>>()?,
+    };
+    Ok(Input {
+        operation: operation.to_string(),
+        case: name.to_string(),
+        value,
+        answer,
+        values: own,
+    })
+}
+
+/// Reads `cases`: for each operation of the interface, its cases by name.
+fn read_cases(node: &Node, values: &[(String, String)]) -> Result<Vec<Input>, String> {
+    let mut all = Vec::new();
+    for (operation, cases) in node.table().map_err(|reason| format!("`cases`: {}", reason))? {
+        if interface::kind_of(operation).is_none() {
+            return Err(format!(
+                "line {}: `cases` names {}, which is not an operation of interface {}",
+                cases.line,
+                operation,
+                interface::INTERFACE
+            ));
+        }
+        let entries = cases
+            .table()
+            .map_err(|reason| format!("`cases` {}: {}", operation, reason))?;
+        for (name, entry) in entries {
+            all.push(read_case(operation, name, entry, values)?);
+        }
+    }
+    Ok(all)
+}
+
 fn read(top: &Node, tool: String) -> Result<Recording, String> {
     keys(top, &["values", "cases", "calls"], &["calls"])?;
     let values = match top.get("values") {
@@ -108,6 +228,10 @@ fn read(top: &Node, tool: String) -> Result<Recording, String> {
             .iter()
             .map(|(name, value)| value.text().map(|text| (name.clone(), text.to_string())))
             .collect::<Result<_, String>>()?,
+    };
+    let cases = match top.get("cases") {
+        None => Vec::new(),
+        Some(cases) => read_cases(cases, &values)?,
     };
     let mut calls: Vec<Call> = Vec::new();
     for node in top.get("calls").map(Node::list).transpose()?.unwrap_or_default() {
@@ -127,7 +251,7 @@ fn read(top: &Node, tool: String) -> Result<Recording, String> {
     Ok(Recording {
         tool,
         values,
-        cases: Vec::new(),
+        cases,
         calls,
     })
 }

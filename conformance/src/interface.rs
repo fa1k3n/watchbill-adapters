@@ -47,6 +47,9 @@ pub fn kind_of(operation: &str) -> Option<Kind> {
         .find(|kind| kind.operations().contains(&operation))
 }
 
+/// The placeholders `wb` gives of its own: an adapter's value has none of these names.
+pub const PLACEHOLDERS: [&str; 3] = ["issue", "change", "branch"];
+
 /// The placeholders of its own that `wb` gives `operation`: `issue`, `change` or `branch`.
 pub fn gives(operation: &str) -> &'static [&'static str] {
     match operation {
