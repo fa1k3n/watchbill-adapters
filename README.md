@@ -17,7 +17,7 @@ The first kinds are these:
 - `change`: the text and the address of a change, the change of a branch, and a draft change opened from a branch.
 - `ci`: whether the checks of a change are `green`, `red` or `pending`.
 
-The interface of each kind is `wb`'s, in `docs/adapters.md` of fa1k3n/watchbill.
+The interface of each kind is `wb`'s, in `docs/adapters.md` of fa1k3n/watchbill (fa1k3n/watchbill#476).
 This package implements it and adds nothing to it.
 
 ## What it needs
@@ -54,4 +54,4 @@ An adapter of your own is written in the same form as the package's, to the same
 
 ## Licence
 
-Apache 2.0, in [LICENSE](LICENSE).
+The Apache License, Version 2.0, in [LICENSE](LICENSE).

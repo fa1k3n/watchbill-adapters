@@ -6,6 +6,7 @@ What it is, and how it is installed, is in [README.md](README.md).
 Where this file says nothing else, the rules of fa1k3n/watchbill hold: its `CLAUDE.md`, and the practice in its `docs/working.md`.
 An issue of this repository is `#<n>`.
 An issue of `wb` is `fa1k3n/watchbill#<n>`.
+The rules below that restate watchbill's are a summary: the rest of watchbill's still hold.
 
 ## The repository
 
@@ -27,9 +28,11 @@ An issue of `wb` is `fa1k3n/watchbill#<n>`.
 - The review is a fresh session, one model level above the one that built the change.
   It starts from the issue and the diff, never from the author's summary.
   It writes one comment whose first line starts with `[review]`.
+  A piece built at the top level is reviewed by the owner.
 - The pull request is a draft while the review goes on.
   The author answers every finding in one `[answer]` comment, and the reviewer takes a second look.
   Then the session that runs the piece marks it ready, with one `[ready]` comment.
+  A push after that comment puts the pull request back to draft until it has been looked at again.
 - The session that wrote a change never merges it.
   The owner merges, with a squash.
 - Stage files by name, never all at once.
