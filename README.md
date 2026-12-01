@@ -39,7 +39,8 @@ It is installed beside `watchbill`, into `/usr/share/watchbill/adapters/`.
 `wb` holds each file there to the digest the RPM recorded, and refuses one that differs.
 A team names the adapter it uses in its `watchbill.yml`, with the values the adapter asks for.
 
-Without this package, `wb` still works, and takes jobs in as text alone.
+Without this package, `wb` still works.
+A team takes jobs in as text, or uses adapters of its own ([below](#adding-an-adapter-of-your-own)).
 
 Each release on GitHub holds the RPMs, their `SHA256SUMS`, and the public key they are signed with.
 Check them before you install.
