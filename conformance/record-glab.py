@@ -18,10 +18,11 @@ The project must hold already, made by the person who records:
   GL_PROJECT   the path of the project, group/name
   GL_CLONE     a clone of it, with the branch rec-draft pushed and no change for it yet
   GL_ISSUE     the number of an issue whose text is the ISSUE_TEXT below
-  GL_GREEN, GL_RED, GL_PENDING
-               the numbers of three changes (draft merge requests) from the branches rec-green,
-               rec-red and rec-pending, whose pipelines are success, failed and pending, with
-               the text CHANGE_TEXT below, % standing for the word green, red or pending
+  GL_GREEN, GL_RED, GL_PENDING, GL_SKIPPED
+               the numbers of four changes (draft merge requests) from the branches rec-green,
+               rec-red, rec-pending and rec-skipped, whose pipelines are success, failed, pending
+               and skipped, with the text CHANGE_TEXT below, % standing for the word green, red,
+               pending or skipped
   GL_PROFILE   (optional) the profile name to leave out
 """
 import atexit, json, os, re, shutil, subprocess, sys, tempfile, time
@@ -29,7 +30,7 @@ import atexit, json, os, re, shutil, subprocess, sys, tempfile, time
 OUT = sys.argv[1]
 PROJECT = os.environ["GL_PROJECT"]
 CLONE = os.environ["GL_CLONE"]
-ISSUE, GREEN, RED, PENDING = (os.environ[k] for k in ("GL_ISSUE", "GL_GREEN", "GL_RED", "GL_PENDING"))
+ISSUE, GREEN, RED, PENDING, SKIPPED = (os.environ[k] for k in ("GL_ISSUE", "GL_GREEN", "GL_RED", "GL_PENDING", "GL_SKIPPED"))
 PROFILE = os.environ.get("GL_PROFILE", "")
 SHOWN = "example/trial"
 GONE = "wb-recording-no-such-group/no-such-project"
@@ -103,8 +104,8 @@ def case(op, name, **kw):
     cases.setdefault(op, {})[name] = kw
 
 
-# The states of the three changes are checked, not assumed.
-for num, want in ((GREEN, "success"), (RED, "failed"), (PENDING, "pending")):
+# The states of the four changes are checked, not assumed.
+for num, want in ((GREEN, "success"), (RED, "failed"), (PENDING, "pending"), (SKIPPED, "skipped")):
     got = run(["glab", "mr", "view", num, "-R", R, "--output", "json", "--jq", "{status: .head_pipeline.status}"])
     calls.pop()
     assert json.loads(got["stdout"]) == {"status": want}, (num, got["stdout"], want)
@@ -190,6 +191,8 @@ case("change_checks", "red", change=RED)
 checks(RED)
 case("change_checks", "pending", change=PENDING)
 checks(PENDING)
+case("change_checks", "skipped", change=SKIPPED)
+checks(SKIPPED)
 case("change_checks", "not_found", change="9999")
 checks("9999")
 case("change_checks", "not_signed_in", change="998")
