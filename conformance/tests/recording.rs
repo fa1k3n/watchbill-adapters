@@ -285,5 +285,9 @@ fn test_a_text_with_a_line_end_in_the_middle_is_read() {
 fn test_a_text_ending_in_a_line_end_in_a_block_is_refused_too() {
     let entries = "  issue_text:\n    good:\n      issue: \"1\"\n      text: |\n        One.\n        Two.\n";
     let message = refused(&with_cases(entries));
-    assert!(message.contains("issue_text good") && message.contains("`text`"), "{}", message);
+    assert!(
+        message.contains("issue_text good") && message.contains("`text`"),
+        "{}",
+        message
+    );
 }
