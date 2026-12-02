@@ -12,8 +12,7 @@
 //! operation starts with may leave `cases` out. A case it leaves out fails when it is run.
 //!
 //! Last, `cannot`: for an operation, the cases of the six error words the tool cannot give, each
-//! with its reason. Such a case is skipped when it is run. It is not in `cases`, and no call is
-//! recorded for it.
+//! with its reason. Such a case is skipped when it is run. It is not in `cases`.
 
 use std::path::Path;
 
