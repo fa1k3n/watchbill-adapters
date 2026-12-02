@@ -334,7 +334,7 @@ fn test_a_reason_with_a_control_character_is_refused() {
                 bad, LIMIT
             ),
         );
-        let message = refused(&text, &["issue_text", "no_access", "reason"]);
+        refused(&text, &["issue_text", "no_access", "reason"]);
     }
 }
 

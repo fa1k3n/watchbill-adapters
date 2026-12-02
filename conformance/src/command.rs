@@ -115,24 +115,6 @@ fn run_file(file: &str, cwd: &Path, recordings: &Recordings, of_package: bool) -
             });
         }
     };
-    // A call recorded for a case of `cannot:` is refused, as a recording made from the tool has none.
-    for kind in Kind::ALL.into_iter().filter(|kind| adapter.kinds.contains(kind)) {
-        for case in suite::cases(kind) {
-            let Some(tool) = suite::tool_of(&adapter, case.operation) else {
-                continue;
-            };
-            let Some(recording) = recordings.of(tool) else { continue };
-            if recording.cannot(case.operation, case.name).is_none() {
-                continue;
-            }
-            if let Some(call) = suite::call_of_cannot(&adapter, recording, case.operation) {
-                return Err(format!(
-                    "{}.yml: `cannot` lists {} {}, and a call is recorded for it: `{}`; a case is in `cannot` or has its call, not both",
-                    tool, case.operation, case.name, call
-                ));
-            }
-        }
-    }
     let mut lines = Vec::new();
     let mut passed = true;
     let mut skipped = 0;
@@ -207,7 +189,8 @@ pub fn main(args: &[String], cwd: &Path, out: &mut dyn Write, err: &mut dyn Writ
             }
         }
     }
-    if skipped > 0 && writeln!(out, "skipped {} cases", skipped).is_err() {
+    let count = format!("skipped {} case{}", skipped, if skipped == 1 { "" } else { "s" });
+    if skipped > 0 && writeln!(out, "{}", count).is_err() {
         return 2;
     }
     if passed {

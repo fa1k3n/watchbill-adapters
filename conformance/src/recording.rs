@@ -281,9 +281,15 @@ fn read_cannot(node: &Node, cases: &[Input]) -> Result<Vec<Cannot>, String> {
             }
             let text = reason
                 .text()
-                .map_err(|why| format!("line {}: {}: the reason is not a text: {}", reason.line, what, why))?;
+                .map_err(|why| format!("{}: the reason is not a text: {}", what, why))?;
             if text.trim().is_empty() {
                 return Err(format!("line {}: {}: the reason is empty", reason.line, what));
+            }
+            if text.chars().any(char::is_control) {
+                return Err(format!(
+                    "line {}: {}: the reason holds a control character, as a line break or a tab, and is to be one line of plain text",
+                    reason.line, what
+                ));
             }
             all.push(Cannot {
                 operation: operation.clone(),
