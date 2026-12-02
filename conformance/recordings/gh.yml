@@ -1,0 +1,254 @@
+# The recorded answers of `gh`, the GitHub CLI, made by running the real tool against a repository of its own.
+# A script ran each call and wrote what `gh` answered; nothing here was written by hand.
+# Only the owner's profile name, which `gh` prints after the login, was left out.
+values:
+  repository: fa1k3n/watchbill-trial
+
+cases:
+  issue_text:
+    good: {issue: "16", text: "This issue is for the recording of the GitHub adapter."}
+    not_found: {issue: "9999"}
+    not_signed_in: {issue: "998"}
+    unreachable: {issue: "997"}
+    refused: {issue: "16", values: {repository: not-a-repository}}
+  issue_address:
+    good: {issue: "16"}
+    not_found: {issue: "9999"}
+    not_signed_in: {issue: "998"}
+    unreachable: {issue: "997"}
+    refused: {issue: "16", values: {repository: not-a-repository}}
+  change_text:
+    good: {change: "17", text: "This change is for the recording of the GitHub adapter."}
+    not_found: {change: "9999"}
+    not_signed_in: {change: "998"}
+    unreachable: {change: "997"}
+    refused: {change: "17", values: {repository: not-a-repository}}
+  change_address:
+    good: {change: "17"}
+    not_found: {change: "9999"}
+    not_signed_in: {change: "998"}
+    unreachable: {change: "997"}
+    refused: {change: "17", values: {repository: not-a-repository}}
+  change_of_branch:
+    one: {branch: "rec-green", number: "17"}
+    none: {branch: "rec-without-change"}
+    not_found: {branch: "rec-green", values: {repository: fa1k3n/watchbill-trial-gone}}
+    not_signed_in: {branch: "rec-signed-out"}
+    unreachable: {branch: "rec-unreachable"}
+    refused: {branch: "rec-green", values: {repository: not-a-repository}}
+  draft_change:
+    not_found: {branch: "rec-draft", values: {repository: fa1k3n/watchbill-trial-gone}}
+    not_signed_in: {branch: "rec-signed-out"}
+    unreachable: {branch: "rec-unreachable"}
+    refused: {branch: "rec-draft", values: {repository: not-a-repository}}
+    good: {branch: "rec-draft"}
+  change_checks:
+    green: {change: "17"}
+    red: {change: "18"}
+    pending: {change: "19"}
+    not_found: {change: "9999"}
+    not_signed_in: {change: "998"}
+    unreachable: {change: "997"}
+    refused: {change: "17", values: {repository: not-a-repository}}
+
+calls:
+  - argv: ["gh", "pr", "checks", "19", "--repo", "fa1k3n/watchbill-trial", "--json", "bucket"]
+    stdin: ""
+    exit: 0
+    stdout: "[{\"bucket\":\"pending\"}]\n"
+    stderr: ""
+  - argv: ["gh", "issue", "view", "16", "--repo", "fa1k3n/watchbill-trial", "--json", "body", "--jq", ".body"]
+    stdin: ""
+    exit: 0
+    stdout: "This issue is for the recording of the GitHub adapter.\n"
+    stderr: ""
+  - argv: ["gh", "issue", "view", "9999", "--repo", "fa1k3n/watchbill-trial", "--json", "body", "--jq", ".body"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "GraphQL: Could not resolve to an issue or pull request with the number of 9999. (repository.issue)\n"
+  - argv: ["gh", "issue", "view", "998", "--repo", "fa1k3n/watchbill-trial", "--json", "body", "--jq", ".body"]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\n"
+  - argv: ["gh", "issue", "view", "997", "--repo", "fa1k3n/watchbill-trial", "--json", "body", "--jq", ".body"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "Post \"https://api.github.com/graphql\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused\n"
+  - argv: ["gh", "issue", "view", "16", "--repo", "not-a-repository", "--json", "body", "--jq", ".body"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "expected the \"[HOST/]OWNER/REPO\" format, got \"not-a-repository\"\n"
+  - argv: ["gh", "issue", "view", "16", "--repo", "fa1k3n/watchbill-trial"]
+    stdin: ""
+    exit: 0
+    stdout: "title:\tIssue for the recording of the GitHub adapter\nstate:\tOPEN\nauthor:\tfa1k3n\nlabels:\t\ncomments:\t0\nassignees:\t\nprojects:\t\nmilestone:\t\nissue-type:\t\nparent:\t\nsub-issues:\t\nsub-issues-completed:\t\nblocked-by:\t\nblocking:\t\nnumber:\t16\n--\nThis issue is for the recording of the GitHub adapter.\n"
+    stderr: ""
+  - argv: ["gh", "issue", "view", "16", "--repo", "fa1k3n/watchbill-trial", "--comments"]
+    stdin: ""
+    exit: 0
+    stdout: ""
+    stderr: ""
+  - argv: ["gh", "issue", "view", "9999", "--repo", "fa1k3n/watchbill-trial"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "GraphQL: Could not resolve to an issue or pull request with the number of 9999. (repository.issue)\n"
+  - argv: ["gh", "issue", "view", "998", "--repo", "fa1k3n/watchbill-trial"]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\n"
+  - argv: ["gh", "issue", "view", "997", "--repo", "fa1k3n/watchbill-trial"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "Post \"https://api.github.com/graphql\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused\n"
+  - argv: ["gh", "issue", "view", "16", "--repo", "not-a-repository"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "expected the \"[HOST/]OWNER/REPO\" format, got \"not-a-repository\"\n"
+  - argv: ["gh", "pr", "view", "17", "--repo", "fa1k3n/watchbill-trial", "--json", "body", "--jq", ".body"]
+    stdin: ""
+    exit: 0
+    stdout: "This change is for the recording of the GitHub adapter.\n"
+    stderr: ""
+  - argv: ["gh", "pr", "view", "9999", "--repo", "fa1k3n/watchbill-trial", "--json", "body", "--jq", ".body"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "GraphQL: Could not resolve to a PullRequest with the number of 9999. (repository.pullRequest)\n"
+  - argv: ["gh", "pr", "view", "998", "--repo", "fa1k3n/watchbill-trial", "--json", "body", "--jq", ".body"]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\n"
+  - argv: ["gh", "pr", "view", "997", "--repo", "fa1k3n/watchbill-trial", "--json", "body", "--jq", ".body"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "Post \"https://api.github.com/graphql\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused\n"
+  - argv: ["gh", "pr", "view", "17", "--repo", "not-a-repository", "--json", "body", "--jq", ".body"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "expected the \"[HOST/]OWNER/REPO\" format, got \"not-a-repository\"\n"
+  - argv: ["gh", "pr", "view", "17", "--repo", "fa1k3n/watchbill-trial"]
+    stdin: ""
+    exit: 0
+    stdout: "title:\tA note for the recording of the GitHub adapter (green)\nstate:\tDRAFT\nauthor:\tfa1k3n\nlabels:\t\nassignees:\t\nreviewers:\t\nprojects:\t\nmilestone:\t\nnumber:\t17\nurl:\thttps://github.com/fa1k3n/watchbill-trial/pull/17\nadditions:\t1\ndeletions:\t0\nauto-merge:\tdisabled\n--\nThis change is for the recording of the GitHub adapter.\n"
+    stderr: ""
+  - argv: ["gh", "pr", "view", "17", "--repo", "fa1k3n/watchbill-trial", "--comments"]
+    stdin: ""
+    exit: 0
+    stdout: ""
+    stderr: ""
+  - argv: ["gh", "pr", "view", "9999", "--repo", "fa1k3n/watchbill-trial"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "GraphQL: Could not resolve to a PullRequest with the number of 9999. (repository.pullRequest)\n"
+  - argv: ["gh", "pr", "view", "998", "--repo", "fa1k3n/watchbill-trial"]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\n"
+  - argv: ["gh", "pr", "view", "997", "--repo", "fa1k3n/watchbill-trial"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "Post \"https://api.github.com/graphql\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused\n"
+  - argv: ["gh", "pr", "view", "17", "--repo", "not-a-repository"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "expected the \"[HOST/]OWNER/REPO\" format, got \"not-a-repository\"\n"
+  - argv: ["gh", "pr", "list", "--repo", "fa1k3n/watchbill-trial", "--head", "rec-green", "--state", "open", "--json", "number", "--jq", ".[].number"]
+    stdin: ""
+    exit: 0
+    stdout: "17\n"
+    stderr: ""
+  - argv: ["gh", "pr", "list", "--repo", "fa1k3n/watchbill-trial", "--head", "rec-without-change", "--state", "open", "--json", "number", "--jq", ".[].number"]
+    stdin: ""
+    exit: 0
+    stdout: ""
+    stderr: ""
+  - argv: ["gh", "pr", "list", "--repo", "fa1k3n/watchbill-trial-gone", "--head", "rec-green", "--state", "open", "--json", "number", "--jq", ".[].number"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "GraphQL: Could not resolve to a Repository with the name 'fa1k3n/watchbill-trial-gone'. (repository)\n"
+  - argv: ["gh", "pr", "list", "--repo", "fa1k3n/watchbill-trial", "--head", "rec-signed-out", "--state", "open", "--json", "number", "--jq", ".[].number"]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\n"
+  - argv: ["gh", "pr", "list", "--repo", "fa1k3n/watchbill-trial", "--head", "rec-unreachable", "--state", "open", "--json", "number", "--jq", ".[].number"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "Post \"https://api.github.com/graphql\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused\n"
+  - argv: ["gh", "pr", "list", "--repo", "not-a-repository", "--head", "rec-green", "--state", "open", "--json", "number", "--jq", ".[].number"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "expected the \"[HOST/]OWNER/REPO\" format, got \"not-a-repository\"\n"
+  - argv: ["gh", "pr", "create", "--repo", "fa1k3n/watchbill-trial-gone", "--head", "rec-draft", "--draft", "--fill", "--body-file", "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "GraphQL: Could not resolve to a Repository with the name 'fa1k3n/watchbill-trial-gone'. (repository)\n"
+  - argv: ["gh", "pr", "create", "--repo", "fa1k3n/watchbill-trial", "--head", "rec-signed-out", "--draft", "--fill", "--body-file", "-"]
+    stdin: "The description of the new change.\n"
+    exit: 4
+    stdout: ""
+    stderr: "To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\n"
+  - argv: ["gh", "pr", "create", "--repo", "fa1k3n/watchbill-trial", "--head", "rec-unreachable", "--draft", "--fill", "--body-file", "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "Post \"https://api.github.com/graphql\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused\n"
+  - argv: ["gh", "pr", "create", "--repo", "not-a-repository", "--head", "rec-draft", "--draft", "--fill", "--body-file", "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "expected the \"[HOST/]OWNER/REPO\" format, got \"not-a-repository\"\n"
+  - argv: ["gh", "pr", "create", "--repo", "fa1k3n/watchbill-trial", "--head", "rec-draft", "--draft", "--fill", "--body-file", "-"]
+    stdin: "The description of the new change.\n"
+    exit: 0
+    stdout: "https://github.com/fa1k3n/watchbill-trial/pull/20\n"
+    stderr: ""
+  - argv: ["gh", "pr", "checks", "17", "--repo", "fa1k3n/watchbill-trial", "--json", "bucket"]
+    stdin: ""
+    exit: 0
+    stdout: "[{\"bucket\":\"pass\"}]\n"
+    stderr: ""
+  - argv: ["gh", "pr", "checks", "18", "--repo", "fa1k3n/watchbill-trial", "--json", "bucket"]
+    stdin: ""
+    exit: 0
+    stdout: "[{\"bucket\":\"fail\"}]\n"
+    stderr: ""
+  - argv: ["gh", "pr", "checks", "9999", "--repo", "fa1k3n/watchbill-trial", "--json", "bucket"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "GraphQL: Could not resolve to a PullRequest with the number of 9999. (repository.pullRequest)\n"
+  - argv: ["gh", "pr", "checks", "998", "--repo", "fa1k3n/watchbill-trial", "--json", "bucket"]
+    stdin: ""
+    exit: 4
+    stdout: ""
+    stderr: "To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\n"
+  - argv: ["gh", "pr", "checks", "997", "--repo", "fa1k3n/watchbill-trial", "--json", "bucket"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "Post \"https://api.github.com/graphql\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused\n"
+  - argv: ["gh", "pr", "checks", "17", "--repo", "not-a-repository", "--json", "bucket"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "expected the \"[HOST/]OWNER/REPO\" format, got \"not-a-repository\"\n"
