@@ -252,3 +252,42 @@ fn test_each_case_of_cases_is_held_to_its_form_naming_it() {
         assert!(message.contains(named), "{:?}: {}", entries, message);
     }
 }
+
+// A `text` ending in a line end can never pass: the runner drops a trailing `\n` and `\r` from an
+// answer before it holds it to the `text` (#22, point 2).
+
+#[test]
+fn test_a_text_ending_in_a_line_end_is_refused_naming_the_case_and_text() {
+    for operation in [("issue_text", "issue"), ("change_text", "change")] {
+        for end in ["\\n", "\\r", "\\r\\n", "\\n\\n"] {
+            let entries = format!(
+                "  {}:\n    good: {{{}: \"1\", text: \"A text.{}\"}}\n",
+                operation.0, operation.1, end
+            );
+            let message = refused(&with_cases(&entries));
+            let case = format!("{} good", operation.0);
+            assert!(message.contains(&case), "{:?}: {}", entries, message);
+            assert!(message.contains("`text`"), "{:?}: {}", entries, message);
+            assert!(message.contains("line end"), "{:?}: {}", entries, message);
+        }
+    }
+}
+
+#[test]
+fn test_a_text_with_a_line_end_in_the_middle_is_read() {
+    let entries = "  issue_text:\n    good: {issue: \"1\", text: \"One.\\r\\nTwo.\\nThree.\"}\n";
+    let recording = load(&with_cases(entries)).unwrap();
+    let input = recording.input("issue_text", "good").unwrap();
+    assert_eq!(input.answer.as_deref(), Some("One.\r\nTwo.\nThree."));
+}
+
+#[test]
+fn test_a_text_ending_in_a_line_end_in_a_block_is_refused_too() {
+    let entries = "  issue_text:\n    good:\n      issue: \"1\"\n      text: |\n        One.\n        Two.\n";
+    let message = refused(&with_cases(entries));
+    assert!(
+        message.contains("issue_text good") && message.contains("`text`"),
+        "{}",
+        message
+    );
+}

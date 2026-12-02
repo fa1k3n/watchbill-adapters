@@ -3,7 +3,7 @@
 //! Each operation has its good answers, with what `wb` expects, and a case for each error word.
 //! The suite holds the cases, what `wb` expects of each, and the shapes. The input of each case,
 //! and the answer where only the tool knows it, are named by the recording of the tool, in its
-//! `cases:`, so a recording is made from the tool against a project of its own.
+//! `cases:`. The calls are recorded from the tool, against a project of its own, and `cases:` is written to match them.
 
 use crate::adapter::Adapter;
 use crate::interface::{self, ErrorWord, Kind};

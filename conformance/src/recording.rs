@@ -186,6 +186,12 @@ fn read_case(operation: &str, name: &str, node: &Node, values: &[(String, String
                     node.line, what, answer
                 ));
             }
+            if key == "text" && answer.ends_with(['\n', '\r']) {
+                return Err(format!(
+                    "line {}: {}: `text` ends in a line end, which the runner drops from an answer, so it can never pass",
+                    node.line, what
+                ));
+            }
             Some(answer)
         }
     };

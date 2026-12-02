@@ -346,3 +346,37 @@ fn test_a_file_that_is_not_a_plain_file_is_refused_naming_it() {
         message
     );
 }
+
+// A leading byte-order mark is not part of the file (#22, point 3).
+
+const BOM: &str = "\u{feff}";
+
+#[test]
+fn test_a_leading_byte_order_mark_is_dropped() {
+    let written = "a: 1\nb: [x, y]\nc:\n  d: text\n";
+    let with = read(&format!("{}{}", BOM, written));
+    assert_eq!(with, read(written));
+    assert_eq!(with.get("a").unwrap().line, 1);
+}
+
+#[test]
+fn test_a_leading_byte_order_mark_is_dropped_from_a_file_on_disk() {
+    let folder = common::folder("yamlfile");
+    let path = folder.write("table.yml", &format!("{}a: 1\n", BOM));
+    let node = yamlfile::load(&path).unwrap();
+    assert_eq!(node.get("a").unwrap().whole().unwrap(), 1);
+}
+
+#[test]
+fn test_only_one_leading_byte_order_mark_is_dropped() {
+    // The second is kept, as a character of the key.
+    let node = read(&format!("{}{}a: 1\n", BOM, BOM));
+    assert!(node.get("a").is_none());
+    assert_eq!(node.get(&format!("{}a", BOM)).unwrap().whole().unwrap(), 1);
+}
+
+#[test]
+fn test_a_byte_order_mark_in_the_middle_is_kept_as_text() {
+    let node = read(&format!("a: 1\nb: x{}y\n", BOM));
+    assert_eq!(node.get("b").unwrap().text().unwrap(), format!("x{}y", BOM));
+}
