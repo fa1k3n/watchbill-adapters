@@ -1,7 +1,7 @@
 #!/bin/sh
 # The tests of the build: packaging/test/test-build.sh
-# Builds the RPM of a copy of this checkout, once as it is and once with an example adapter, and
-# checks what the package holds and what it requires.
+# Builds the RPM of copies of this checkout: as it is, with no adapter, and with an example adapter
+# added to those it ships, and checks what the package holds and what it requires.
 # Needs: rpm-build git-core tar gzip findutils
 # Exit 0 when every test passes, 1 when one fails.
 set -eu
@@ -23,6 +23,12 @@ copy() {
   git -C "$1" -c user.name=test -c user.email=test@invalid commit -q -m copy
 }
 
+# Takes every adapter out of the copy in $1, and commits that, whatever the checkout ships.
+no_adapters() {
+  git -C "$1" rm -r -q adapters
+  git -C "$1" -c user.name=test -c user.email=test@invalid commit -q -m no-adapters
+}
+
 # Builds the copy in $1 into $1.out, and prints the path of its binary RPM.
 build() {
   if ! sh "$1/packaging/rpm.sh" "$1.out" >"$1.log" 2>&1; then
@@ -33,6 +39,8 @@ build() {
 }
 
 copy "$tmp/plain"
+no_adapters "$tmp/plain"
+copy "$tmp/real"
 copy "$tmp/example"
 mkdir -p "$tmp/example/adapters"
 printf 'name: example\n' >"$tmp/example/adapters/example.yml"
@@ -41,6 +49,10 @@ git -C "$tmp/example" -c user.name=test -c user.email=test@invalid commit -q -m 
 
 if ! plain=$(build "$tmp/plain") || [ -z "$plain" ]; then
   fail test_build_plain "the RPM of the checkout was not built"
+  exit 1
+fi
+if ! real=$(build "$tmp/real") || [ -z "$real" ]; then
+  fail test_build_real "the RPM of the checkout as it is was not built"
   exit 1
 fi
 if ! example=$(build "$tmp/example") || [ -z "$example" ]; then
@@ -55,13 +67,21 @@ else
   fail test_build_noarch "the RPM is not noarch"
 fi
 
-# With no adapter, the package still owns the folder of the adapters, and holds no adapter.
+# With no adapter in the checkout, the package still owns the folder of the adapters, and holds no adapter.
 files=$(rpm -qp --qf '[%{FILEMODES:perms} %{FILENAMES}\n]' "$plain")
 if echo "$files" | grep -qx 'drwxr-xr-x /usr/share/watchbill/adapters' &&
   ! echo "$files" | grep -q '^-.* /usr/share/watchbill/adapters/'; then
   ok test_build_with_no_adapter
 else
   fail test_build_with_no_adapter "the folder of the adapters is not owned, or holds a file: $files"
+fi
+
+# The adapter this repository ships is in the package of the checkout as it is.
+if rpm -qp --qf '[%{FILEMODES:perms} %{FILEUSERNAME} %{FILENAMES}\n]' "$real" |
+  grep -qx -- '-rw-r--r-- root /usr/share/watchbill/adapters/github.yml'; then
+  ok test_build_installs_github
+else
+  fail test_build_installs_github "github.yml is not installed as 0644 root in the RPM of the checkout"
 fi
 
 # An adapter of adapters/ is installed under /usr/share/watchbill/adapters/, read-only to all but root.
@@ -133,6 +153,7 @@ fi
 # `adapters` itself must be a real folder. A symlink to a folder is not followed into the RPM, and a
 # file of that name is not an empty folder: the build fails, saying so.
 copy "$tmp/dirlink"
+no_adapters "$tmp/dirlink"
 mkdir -p "$tmp/dirlink/elsewhere"
 printf 'name: elsewhere\n' >"$tmp/dirlink/elsewhere/elsewhere.yml"
 ln -s elsewhere "$tmp/dirlink/adapters"
@@ -144,6 +165,7 @@ else
   fail test_build_refuses_adapters_symlink "a build with adapters as a symlink to a folder did not fail saying so"
 fi
 copy "$tmp/dirfile"
+no_adapters "$tmp/dirfile"
 printf 'name: file\n' >"$tmp/dirfile/adapters"
 git -C "$tmp/dirfile" add adapters
 git -C "$tmp/dirfile" -c user.name=test -c user.email=test@invalid commit -q -m dirfile
