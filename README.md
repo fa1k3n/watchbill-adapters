@@ -23,6 +23,7 @@ This package implements it and adds nothing to it.
 The adapters are these:
 
 - `github`: the tool `gh`, for the kinds `tracker`, `change` and `ci`.
+- `gitlab`: the tool `glab`, for the kinds `tracker`, `change` and `ci`.
 
 ## What it needs
 
