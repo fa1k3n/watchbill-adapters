@@ -90,6 +90,7 @@ fn expected(kind: Kind) -> Vec<Case> {
                 case(kind, "change_checks", "green", Expect::Word("green")),
                 case(kind, "change_checks", "red", Expect::Word("red")),
                 case(kind, "change_checks", "pending", Expect::Word("pending")),
+                case(kind, "change_checks", "skipped", Expect::Word("green")),
             ],
         ),
     }
@@ -111,6 +112,7 @@ fn fixture_input(operation: &str, name: &str) -> (&'static str, Option<&'static 
         ("change_checks", "green") => ("1", None),
         ("change_checks", "red") => ("8", None),
         ("change_checks", "pending") => ("9", None),
+        ("change_checks", "skipped") => ("10", None),
         _ => panic!("no input for {} {}", operation, name),
     }
 }
@@ -178,9 +180,9 @@ fn test_each_operation_of_a_kind_has_a_good_case_and_a_case_for_each_error_word(
 }
 
 #[test]
-fn test_the_three_suites_have_fifty_two_cases() {
+fn test_the_three_suites_have_fifty_three_cases() {
     let all: usize = Kind::ALL.iter().map(|kind| suite::cases(*kind).len()).sum();
-    assert_eq!(all, 52);
+    assert_eq!(all, 53);
 }
 
 #[test]
@@ -216,8 +218,8 @@ fn test_a_text_that_is_not_the_word_wb_expects_fails_saying_both() {
 fn test_an_answer_out_of_shape_fails_saying_what_it_gave_and_the_shape() {
     let text = with(
         &good_adapter(),
-        "elif all(. == \"passing\") then \"green\"",
-        "elif all(. == \"passing\") then \"passing\"",
+        "elif all(. == \"passing\" or . == \"skipped\") then \"green\"",
+        "elif all(. == \"passing\" or . == \"skipped\") then \"passing\"",
     );
     let (adapter, recordings, _folder) = load(&text, &fixture_recording());
     let what = suite::run_case(&adapter, &recordings, &the_case(Kind::Ci, "change_checks", "green")).unwrap_err();

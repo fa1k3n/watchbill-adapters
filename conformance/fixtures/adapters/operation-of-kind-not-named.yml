@@ -51,7 +51,7 @@ operations:
       [.[].state]
       | if length == 0 then "pending"
         elif any(. == "failing") then "red"
-        elif all(. == "passing") then "green"
+        elif all(. == "passing" or . == "skipped") then "green"
         else "pending" end
     errors:
       - exit: 3

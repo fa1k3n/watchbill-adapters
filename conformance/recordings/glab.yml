@@ -57,6 +57,7 @@ cases:
     green: {change: "1"}
     red: {change: "2"}
     pending: {change: "3"}
+    skipped: {change: "7"}
     not_found: {change: "9999"}
     not_signed_in: {change: "998"}
     unreachable: {change: "997"}
@@ -301,6 +302,11 @@ calls:
     stdin: ""
     exit: 0
     stdout: "{\"status\":\"pending\"}\n"
+    stderr: ""
+  - argv: ["glab", "mr", "view", "7", "-R", "example/trial", "--output", "json", "--jq", "{status: .head_pipeline.status}"]
+    stdin: ""
+    exit: 0
+    stdout: "{\"status\":\"skipped\"}\n"
     stderr: ""
   - argv: ["glab", "mr", "view", "9999", "-R", "example/trial", "--output", "json", "--jq", "{status: .head_pipeline.status}"]
     stdin: ""

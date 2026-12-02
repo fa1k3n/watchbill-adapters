@@ -90,9 +90,9 @@ fn test_a_recording_with_cannot_passes_with_those_cases_skipped() {
     let (ran, _folder) = run(&cannot_recording());
     assert_eq!(ran.status, 0, "{:?} {}", ran.lines, ran.errors);
     let expected = expected_lines();
-    assert_eq!(expected.len(), 52);
+    assert_eq!(expected.len(), 53);
     // The count is the last line, so the cases come before it.
-    assert_eq!(&ran.lines[..52], &expected[..], "{}", ran.errors);
+    assert_eq!(&ran.lines[..53], &expected[..], "{}", ran.errors);
     let skipped = ran.lines.iter().filter(|line| line.starts_with("skipped ")).count();
     assert_eq!(skipped, 14 + 1, "14 cases and the count: {:?}", ran.lines);
     assert!(
@@ -115,7 +115,7 @@ fn test_the_skipped_line_names_file_kind_operation_case_and_reason() {
 fn test_conform_ends_with_the_count_of_the_cases_it_skipped() {
     let (ran, _folder) = run(&cannot_recording());
     assert_eq!(ran.lines.last().map(String::as_str), Some("skipped 14 cases"));
-    assert_eq!(ran.lines.len(), 52 + 1, "{:?}", ran.lines);
+    assert_eq!(ran.lines.len(), 53 + 1, "{:?}", ran.lines);
 }
 
 #[test]
@@ -141,7 +141,7 @@ fn test_the_count_of_one_case_is_skipped_1_case() {
     let (ran, _folder) = run(&text);
     assert_eq!(ran.status, 0, "{:?} {}", ran.lines, ran.errors);
     assert_eq!(ran.lines.last().map(String::as_str), Some("skipped 1 case"));
-    assert_eq!(ran.lines.len(), 52 + 1, "{:?}", ran.lines);
+    assert_eq!(ran.lines.len(), 53 + 1, "{:?}", ran.lines);
 }
 
 #[test]
@@ -151,7 +151,7 @@ fn test_a_run_that_skips_nothing_prints_no_count() {
         &["--recordings", "fixtures/recordings", "fixtures/adapters/good.yml"],
     );
     assert_eq!(ran.status, 0, "{}", ran.errors);
-    assert_eq!(ran.lines.len(), 52, "{:?}", ran.lines);
+    assert_eq!(ran.lines.len(), 53, "{:?}", ran.lines);
     assert!(ran.lines.iter().all(|line| line.starts_with("ok ")), "{:?}", ran.lines);
 }
 
@@ -191,7 +191,7 @@ fn test_a_case_in_cannot_and_in_cases_is_refused() {
 fn skipped_not_refused(text: &str) {
     let (ran, _folder) = run(text);
     assert_eq!(ran.status, 0, "{:?} {}", ran.lines, ran.errors);
-    assert_eq!(ran.lines[..52], expected_lines()[..], "{}", ran.errors);
+    assert_eq!(ran.lines[..53], expected_lines()[..], "{}", ran.errors);
     assert_eq!(ran.lines.last().map(String::as_str), Some("skipped 14 cases"));
 }
 
@@ -361,7 +361,7 @@ fn test_a_case_the_suites_do_not_have_is_refused() {
 #[test]
 fn test_a_case_that_is_not_an_error_word_is_refused() {
     // Each is added to `cannot:`, and taken out of `cases:` so the refusal is about the word alone.
-    let others: [(&str, &str, &str); 6] = [
+    let others: [(&str, &str, &str); 7] = [
         (
             "issue_text",
             "good",
@@ -376,6 +376,7 @@ fn test_a_case_that_is_not_an_error_word_is_refused() {
         ("change_checks", "green", "    green: {change: \"1\"}\n"),
         ("change_checks", "red", "    red: {change: \"8\"}\n"),
         ("change_checks", "pending", "    pending: {change: \"9\"}\n"),
+        ("change_checks", "skipped", "    skipped: {change: \"10\"}\n"),
     ];
     for (operation, name, line) in others {
         let text = with(&cannot_recording(), line, "");
@@ -431,7 +432,7 @@ fn test_a_recording_of_a_tool_that_starts_no_operation_may_leave_cases_out() {
     );
     let ran = conform(&folder.path, &["--recordings", "recordings", FILE]);
     assert_eq!(ran.status, 0, "{:?} {}", ran.lines, ran.errors);
-    assert_eq!(ran.lines[..52], expected_lines()[..], "{}", ran.errors);
+    assert_eq!(ran.lines[..53], expected_lines()[..], "{}", ran.errors);
 }
 
 #[test]

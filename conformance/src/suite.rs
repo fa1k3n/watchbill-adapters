@@ -30,7 +30,7 @@ pub struct Case {
     pub kind: Kind,
     pub operation: &'static str,
     /// Its name in a line of `conform`, and in `cases:` of a recording: `good`, `one`, `none`,
-    /// `green`, `red`, `pending`, or the error word.
+    /// `green`, `red`, `pending`, `skipped`, or the error word.
     pub name: &'static str,
     /// What `wb` gives on standard input: the description for `draft_change`, else nothing.
     pub stdin: &'static str,
@@ -50,6 +50,7 @@ fn good_cases(operation: &str) -> Vec<(&'static str, Expect)> {
             ("green", Expect::Word("green")),
             ("red", Expect::Word("red")),
             ("pending", Expect::Word("pending")),
+            ("skipped", Expect::Word("green")),
         ],
         _ => Vec::new(),
     }

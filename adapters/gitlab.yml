@@ -56,14 +56,15 @@ operations:
           --draft, --fill, --push=false, --yes, --description-file, "-"]
     stdin: description
 
-  # `skipped`, `manual`, `scheduled`, a pipeline not yet made, and every other status
-  # that is not success, failed or canceled is `pending`.
-  # The owner decides whether any of them should be another word.
+  # `success` and `skipped` are `green`: GitLab sets `skipped` where all jobs were skipped.
+  # `failed` and `canceled` are `red`.
+  # `manual`, a pipeline not yet made, and every other status are `pending`:
+  # a person runs a manual job.
   change_checks:
     run: [glab, mr, view, "{change}", -R, "{repository}", --output, json,
           --jq, "{status: .head_pipeline.status}"]
     result: >-
       .status
-      | if . == "success" then "green"
+      | if . == "success" or . == "skipped" then "green"
         elif . == "failed" or . == "canceled" then "red"
         else "pending" end
