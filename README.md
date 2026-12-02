@@ -25,6 +25,17 @@ The adapters are these:
 - `github`: the tool `gh`, for the kinds `tracker`, `change` and `ci`.
 - `gitlab`: the tool `glab`, for the kinds `tracker`, `change` and `ci`.
 
+The `ci` kind answers `green`, `red` or `pending` for the checks of a change.
+`github` reads the bucket of each check of `gh pr checks`.
+`pass` and `skipping` are `green`.
+`fail` and `cancel` are `red`.
+Any other bucket, and no check at all, is `pending`.
+`gitlab` reads the status of the head pipeline of the merge request.
+`success` and `skipped` are `green`.
+`failed` and `canceled` are `red`.
+Every other status is `pending`: `manual`, `scheduled`, `running`, and no pipeline yet.
+A person runs a manual job, so it is not `green`.
+
 ## What it needs
 
 The package needs `watchbill-adapter-interface` 1.x, which `wb`'s RPM provides.
