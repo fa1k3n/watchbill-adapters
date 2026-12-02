@@ -1,0 +1,26 @@
+[package]
+name = "conformance"
+# The runner of the conformance suites of the adapters (#3). It is not in the RPM, and has no
+# release of its own.
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.97"
+description = "The conformance suites of the adapters of wb, and the command conform that runs them"
+license = "Apache-2.0"
+publish = false
+
+# The crates come from the distribution's packages, as wb's do. yaml-rust2 is named without its
+# default feature, which needs encoding_rs: the loader reads UTF-8 only, and rust-yaml-rust2-devel
+# does not bring that crate.
+[dependencies]
+yaml-rust2 = { version = "0.10.4", default-features = false }
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "conform"
+path = "src/main.rs"
+
+# Clippy's defaults, as errors in CI. A lint left off is named here, with why.
+[lints.clippy]

@@ -60,6 +60,10 @@ It needs `rpm-build`, `git-core`, `tar`, `gzip` and `findutils`, and asks nothin
 The tests of the package are under `packaging/test/`.
 The RPMs that are released are built and signed by CI, never by hand.
 
+The conformance suites of the kinds are in `conformance/`, with their runner, the command `conform`.
+It runs each adapter against recorded answers of its tool, and needs `cargo`, `rust`, `rust-yaml-rust2-devel` and `jq`.
+Run `cargo test` in `conformance/`, then `conformance/target/debug/conform` at the top of the checkout.
+
 ## Adding an adapter of your own
 
 An organisation or a team may add an adapter for a tool of its own, in one of two places:

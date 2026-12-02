@@ -1,0 +1,2 @@
+# The style of the code, held by `cargo fmt --check`, as wb's.
+max_width = 120

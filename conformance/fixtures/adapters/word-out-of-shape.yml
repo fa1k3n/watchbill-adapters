@@ -1,0 +1,54 @@
+# The adapter of the tool `fixture` with one thing wrong, for the tests of conform.
+# Its change_checks gives the tool's own word (passing, failing), not green, red or pending.
+name: fixture
+implements:
+  interface: "1.0"
+  kinds: [tracker, change, ci]
+
+tools: [fixture, jq]
+values:
+  project: owner/name
+
+errors:
+  - exit: 4
+    word: not_signed_in
+  - output: "no such"
+    word: not_found
+  - output: "permission denied"
+    word: no_access
+  - output: "too many requests"
+    word: rate_limited
+  - output: "cannot connect|timed out"
+    word: unreachable
+  - otherwise: refused
+
+operations:
+  issue_text:
+    run: [fixture, issue, show, "{issue}", --project, "{project}", --field, text]
+
+  issue_address:
+    run:
+      - [fixture, issue, show, "{issue}", --project, "{project}"]
+      - [fixture, issue, comments, "{issue}", --project, "{project}"]
+
+  change_text:
+    run: [fixture, change, show, "{change}", --project, "{project}", --field, text]
+
+  change_address:
+    run: [fixture, change, show, "{change}", --project, "{project}"]
+
+  change_of_branch:
+    run: [fixture, change, find, --project, "{project}", --branch, "{branch}", --format, json]
+    result: ".[].number"
+
+  draft_change:
+    run: [fixture, change, open, --project, "{project}", --branch, "{branch}", --draft, --description, "-"]
+    stdin: description
+
+  change_checks:
+    run: [fixture, checks, "{change}", --project, "{project}", --format, json]
+    result: ".[-1].state"
+    errors:
+      - exit: 3
+        output: "no checks"
+        word: pending

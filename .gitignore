@@ -1,2 +1,5 @@
 # The output of packaging/rpm.sh, which is never packed into the next build.
 /build/
+# The build of the runner of the conformance suites, and its lock: the versions are the distribution's.
+/conformance/target/
+/conformance/Cargo.lock
