@@ -79,7 +79,7 @@ fn test_conform_names_a_word_not_in_the_shape() {
     let file = "fixtures/adapters/word-out-of-shape.yml";
     let green = format!("FAILED {} ci change_checks green: ", file);
     let failed = starting(&ran.lines, "FAILED");
-    assert_eq!(failed.len(), 2, "{:?}", failed);
+    assert_eq!(failed.len(), 3, "{:?}", failed);
     assert!(failed[0].starts_with(&green), "{:?}", failed);
     assert!(failed[0].contains("\"passing\""), "{}", failed[0]);
     assert!(
@@ -88,6 +88,8 @@ fn test_conform_names_a_word_not_in_the_shape() {
         failed
     );
     assert!(failed[1].contains("\"failing\""), "{}", failed[1]);
+    assert!(failed[2].contains(" ci change_checks skipped: "), "{}", failed[2]);
+    assert!(failed[2].contains("\"skipped\""), "{}", failed[2]);
     assert_eq!(starting(&ran.lines, "ok ").len(), 50);
 }
 
@@ -103,7 +105,7 @@ fn test_conform_names_a_wrong_error_word() {
         assert!(line.contains("no_access"), "{}", line);
     }
     assert!(failed[0].starts_with(&format!("FAILED {} tracker issue_text not_found: ", file)));
-    assert_eq!(starting(&ran.lines, "ok ").len(), 45);
+    assert_eq!(starting(&ran.lines, "ok ").len(), 46);
 }
 
 #[test]
@@ -121,7 +123,7 @@ fn test_conform_names_a_command_the_recording_does_not_hold() {
         failed[0]
     );
     assert!(failed.iter().all(|line| line.contains(" tracker issue_text ")));
-    assert_eq!(starting(&ran.lines, "ok ").len(), 45);
+    assert_eq!(starting(&ran.lines, "ok ").len(), 46);
 }
 
 #[test]
@@ -136,7 +138,7 @@ fn test_conform_runs_every_file_and_fails_where_one_fails() {
         ],
     );
     assert_eq!(ran.status, 1);
-    assert_eq!(ran.lines.len(), 53, "{:?}", ran.lines);
+    assert_eq!(ran.lines.len(), 54, "{:?}", ran.lines);
     assert_eq!(ran.lines[..53], all_ok("fixtures/adapters/good.yml")[..]);
     assert!(ran.lines[53].starts_with("FAILED fixtures/adapters/missing-operation.yml change draft_change load: "));
 }

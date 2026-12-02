@@ -55,7 +55,7 @@ fn test_a_recording_is_read_with_each_call() {
 #[test]
 fn test_the_recording_of_the_fixture_tool_is_read() {
     let recording = load(&fixture_recording()).unwrap();
-    assert_eq!(recording.calls.len(), 53);
+    assert_eq!(recording.calls.len(), 54);
     assert!(recording.calls.iter().all(|call| call.argv[0] == "fixture"));
 }
 
