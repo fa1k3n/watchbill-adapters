@@ -1,0 +1,63 @@
+# The adapter of `gh`, the GitHub CLI.
+# It is the example of `docs/adapters.md` of watchbill, and what `wb init` writes today.
+# The recorded answers of `gh` (conformance/recordings/gh.yml) were run against it.
+name: github
+implements:
+  interface: "1.0"
+  kinds: [tracker, change, ci]
+
+tools: [gh, jq]
+values:
+  repository: owner/name
+
+errors:
+  - exit: 4
+    word: not_signed_in
+  - output: "HTTP 404|Could not resolve to"
+    word: not_found
+  - output: "HTTP 403|Resource not accessible"
+    word: no_access
+  - output: "API rate limit exceeded"
+    word: rate_limited
+  - output: "error connecting to|dial tcp|timeout"
+    word: unreachable
+  - otherwise: refused
+
+operations:
+  issue_text:
+    run: [gh, issue, view, "{issue}", --repo, "{repository}", --json, body, --jq, .body]
+
+  issue_address:
+    run:
+      - [gh, issue, view, "{issue}", --repo, "{repository}"]
+      - [gh, issue, view, "{issue}", --repo, "{repository}", --comments]
+
+  change_text:
+    run: [gh, pr, view, "{change}", --repo, "{repository}", --json, body, --jq, .body]
+
+  change_address:
+    run:
+      - [gh, pr, view, "{change}", --repo, "{repository}"]
+      - [gh, pr, view, "{change}", --repo, "{repository}", --comments]
+
+  change_of_branch:
+    run: [gh, pr, list, --repo, "{repository}", --head, "{branch}", --state, open,
+          --json, number, --jq, ".[].number"]
+
+  draft_change:
+    run: [gh, pr, create, --repo, "{repository}", --head, "{branch}",
+          --draft, --fill, --body-file, "-"]
+    stdin: description
+
+  change_checks:
+    run: [gh, pr, checks, "{change}", --repo, "{repository}", --json, bucket]
+    result: >-
+      [.[].bucket]
+      | if length == 0 then "pending"
+        elif any(. == "fail" or . == "cancel") then "red"
+        elif all(. == "pass" or . == "skipping") then "green"
+        else "pending" end
+    errors:
+      - exit: 1
+        output: "no checks reported"
+        word: pending

@@ -20,6 +20,10 @@ The first kinds are these:
 The interface of each kind is `wb`'s, in `docs/adapters.md` of fa1k3n/watchbill (fa1k3n/watchbill#476).
 This package implements it and adds nothing to it.
 
+The adapters are these:
+
+- `github`: the tool `gh`, for the kinds `tracker`, `change` and `ci`.
+
 ## What it needs
 
 The package needs `watchbill-adapter-interface` 1.x, which `wb`'s RPM provides.
