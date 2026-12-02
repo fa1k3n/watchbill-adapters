@@ -83,4 +83,5 @@ The rules below that restate watchbill's are a summary: the rest of watchbill's 
   An adapter is taken when it passes the suites of every kind it names.
   The suites and their runner are the crate `conformance/`, and the recordings are in `conformance/recordings/`.
   A recording is made from the tool, never written by hand, and names the input of each case in its `cases:`.
+  A recording may list in `cannot:` the error-word cases its tool cannot give, each with a reason; they are skipped, and an adapter's error words skipped for a tool are not tested for it.
   `conform` runs them on every `adapters/*.yml` of the checkout, and `cargo test` in `conformance/` tests the runner.

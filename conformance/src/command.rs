@@ -9,6 +9,9 @@
 //! the package's adapters, and a name with `/` is refused among them; a file given by hand may have
 //! any name in its form.
 //! The recordings are those of `--recordings`, or of `conformance/recordings/` under `cwd`.
+//! A case the recording of the tool lists in `cannot:` is not run: its line is
+//! `skipped <file> <kind> <operation> <case>: <reason>`, it is not a failure, and the last line
+//! counts the cases skipped, like `skipped 14 cases`, where there were any.
 //! Exit 0 where every case passes, 1 where one fails, 2 where it is used wrongly.
 
 use std::io::Write;
@@ -63,9 +66,16 @@ fn adapters_of_checkout(cwd: &Path) -> Vec<String> {
     names.into_iter().map(|name| format!("adapters/{}", name)).collect()
 }
 
-/// The lines of one file, and whether every one of them is `ok`. `of_package` where the file is one
+/// What running one file gave.
+struct Ran {
+    lines: Vec<String>,
+    passed: bool,
+    skipped: usize,
+}
+
+/// The lines of one file, and whether none of them failed. `of_package` where the file is one
 /// of `adapters/` that `conform` took itself.
-fn run_file(file: &str, cwd: &Path, recordings: &Recordings, of_package: bool) -> (Vec<String>, bool) {
+fn run_file(file: &str, cwd: &Path, recordings: &Recordings, of_package: bool) -> Result<Ran, String> {
     let loaded = adapter::load(&cwd.join(file)).and_then(|adapter| {
         if of_package && adapter.name.contains('/') {
             return Err(adapter::Refusal {
@@ -98,14 +108,42 @@ fn run_file(file: &str, cwd: &Path, recordings: &Recordings, of_package: bool) -
                     )
                 })
                 .collect();
-            return (lines, false);
+            return Ok(Ran {
+                lines,
+                passed: false,
+                skipped: 0,
+            });
         }
     };
+    // A call recorded for a case of `cannot:` is refused, as a recording made from the tool has none.
+    for kind in Kind::ALL.into_iter().filter(|kind| adapter.kinds.contains(kind)) {
+        for case in suite::cases(kind) {
+            let Some(tool) = suite::tool_of(&adapter, case.operation) else {
+                continue;
+            };
+            let Some(recording) = recordings.of(tool) else { continue };
+            if recording.cannot(case.operation, case.name).is_none() {
+                continue;
+            }
+            if let Some(call) = suite::call_of_cannot(&adapter, recording, case.operation) {
+                return Err(format!(
+                    "{}.yml: `cannot` lists {} {}, and a call is recorded for it: `{}`; a case is in `cannot` or has its call, not both",
+                    tool, case.operation, case.name, call
+                ));
+            }
+        }
+    }
     let mut lines = Vec::new();
     let mut passed = true;
+    let mut skipped = 0;
     for kind in Kind::ALL.into_iter().filter(|kind| adapter.kinds.contains(kind)) {
         for case in suite::cases(kind) {
             let head = format!("{} {} {} {}", file, kind.name(), case.operation, case.name);
+            if let Some(reason) = suite::skipped(&adapter, recordings, &case) {
+                skipped += 1;
+                lines.push(format!("skipped {}: {}", head, reason));
+                continue;
+            }
             match suite::run_case(&adapter, recordings, &case) {
                 Ok(()) => lines.push(format!("ok {}", head)),
                 Err(what) => {
@@ -115,7 +153,7 @@ fn run_file(file: &str, cwd: &Path, recordings: &Recordings, of_package: bool) -
             }
         }
     }
-    (lines, passed)
+    Ok(Ran { lines, passed, skipped })
 }
 
 /// Runs the command with `args`, the words after its name, in the folder `cwd`, and gives its exit status.
@@ -155,14 +193,22 @@ pub fn main(args: &[String], cwd: &Path, out: &mut dyn Write, err: &mut dyn Writ
         },
     };
     let mut passed = true;
+    let mut skipped = 0;
     for file in &files {
-        let (lines, file_passed) = run_file(file, cwd, &recordings, of_package);
-        passed &= file_passed;
-        for line in lines {
+        let ran = match run_file(file, cwd, &recordings, of_package) {
+            Ok(ran) => ran,
+            Err(error) => return wrongly(err, format!("a recording is refused: {}", error)),
+        };
+        passed &= ran.passed;
+        skipped += ran.skipped;
+        for line in ran.lines {
             if writeln!(out, "{}", line).is_err() {
                 return 2;
             }
         }
+    }
+    if skipped > 0 && writeln!(out, "skipped {} cases", skipped).is_err() {
+        return 2;
     }
     if passed {
         0

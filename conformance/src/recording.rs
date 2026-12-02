@@ -10,6 +10,10 @@
 //! the tool knows it (`text` for `issue_text` and `change_text`, `number` for `change_of_branch` `one`),
 //! and `values` of the case's own, which win over the file's. A recording of a tool that no
 //! operation starts with may leave `cases` out. A case it leaves out fails when it is run.
+//!
+//! Last, `cannot`: for an operation, the cases of the six error words the tool cannot give, each
+//! with its reason. Such a case is skipped when it is run. It is not in `cases`, and no call is
+//! recorded for it.
 
 use std::path::Path;
 
@@ -40,6 +44,14 @@ pub struct Input {
     pub values: Vec<(String, String)>,
 }
 
+/// A case the tool cannot give, as the recording names it in `cannot:`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cannot {
+    pub operation: String,
+    pub case: String,
+    pub reason: String,
+}
+
 /// The recorded answers of one tool.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Recording {
@@ -49,6 +61,8 @@ pub struct Recording {
     pub values: Vec<(String, String)>,
     /// The input of each case, from `cases:`.
     pub cases: Vec<Input>,
+    /// The cases the tool cannot give, from `cannot:`.
+    pub cannot: Vec<Cannot>,
     pub calls: Vec<Call>,
 }
 
@@ -58,6 +72,14 @@ impl Recording {
         self.cases
             .iter()
             .find(|input| input.operation == operation && input.case == case)
+    }
+
+    /// The reason the tool cannot give the case `case` of `operation`, where the recording says so.
+    pub fn cannot(&self, operation: &str, case: &str) -> Option<&str> {
+        self.cannot
+            .iter()
+            .find(|cannot| cannot.operation == operation && cannot.case == case)
+            .map(|cannot| cannot.reason.as_str())
     }
 
     /// The call run with exactly these words and this standard input, where it was recorded.
@@ -219,8 +241,62 @@ fn read_cases(node: &Node, values: &[(String, String)]) -> Result<Vec<Input>, St
     Ok(all)
 }
 
+/// Reads `cannot`: for each operation of the interface, its error-word cases, each with a reason.
+fn read_cannot(node: &Node, cases: &[Input]) -> Result<Vec<Cannot>, String> {
+    let mut all = Vec::new();
+    for (operation, entries) in node.table().map_err(|reason| format!("`cannot`: {}", reason))? {
+        let Some(kind) = interface::kind_of(operation) else {
+            return Err(format!(
+                "line {}: `cannot` names {}, which is not an operation of interface {}",
+                entries.line,
+                operation,
+                interface::INTERFACE
+            ));
+        };
+        let entries = entries
+            .table()
+            .map_err(|reason| format!("`cannot` {}: {}", operation, reason))?;
+        for (name, reason) in entries {
+            let what = format!("`cannot` {} {}", operation, name);
+            let Some(case) = suite::cases(kind)
+                .into_iter()
+                .find(|case| case.operation == *operation && case.name == name)
+            else {
+                return Err(format!("line {}: {} is not a case of the suites", reason.line, what));
+            };
+            if !matches!(case.expect, Expect::Error(_)) {
+                return Err(format!(
+                    "line {}: {}: only the cases of an error word may be listed, and {} is not an error word",
+                    reason.line, what, name
+                ));
+            }
+            if cases
+                .iter()
+                .any(|input| input.operation == *operation && input.case == *name)
+            {
+                return Err(format!(
+                    "line {}: {}: the case is in `cases` too, and a case is in `cannot` or in `cases`, not both",
+                    reason.line, what
+                ));
+            }
+            let text = reason
+                .text()
+                .map_err(|why| format!("line {}: {}: the reason is not a text: {}", reason.line, what, why))?;
+            if text.trim().is_empty() {
+                return Err(format!("line {}: {}: the reason is empty", reason.line, what));
+            }
+            all.push(Cannot {
+                operation: operation.clone(),
+                case: name.clone(),
+                reason: text.to_string(),
+            });
+        }
+    }
+    Ok(all)
+}
+
 fn read(top: &Node, tool: String) -> Result<Recording, String> {
-    keys(top, &["values", "cases", "calls"], &["calls"])?;
+    keys(top, &["values", "cases", "cannot", "calls"], &["calls"])?;
     let values = match top.get("values") {
         None => Vec::new(),
         Some(values) => values
@@ -232,6 +308,10 @@ fn read(top: &Node, tool: String) -> Result<Recording, String> {
     let cases = match top.get("cases") {
         None => Vec::new(),
         Some(cases) => read_cases(cases, &values)?,
+    };
+    let cannot = match top.get("cannot") {
+        None => Vec::new(),
+        Some(cannot) => read_cannot(cannot, &cases)?,
     };
     let mut calls: Vec<Call> = Vec::new();
     for node in top.get("calls").map(Node::list).transpose()?.unwrap_or_default() {
@@ -252,6 +332,7 @@ fn read(top: &Node, tool: String) -> Result<Recording, String> {
         tool,
         values,
         cases,
+        cannot,
         calls,
     })
 }

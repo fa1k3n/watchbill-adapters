@@ -7,7 +7,7 @@
 
 use crate::adapter::Adapter;
 use crate::interface::{self, ErrorWord, Kind};
-use crate::recording::{Input, Recordings};
+use crate::recording::{Input, Recording, Recordings};
 use crate::run::{self, Fault, Outcome};
 
 /// What `wb` expects of a case.
@@ -100,6 +100,57 @@ fn expected(case: &Case, input: Option<&Input>) -> String {
         Expect::Shape => format!("wb expects {}", interface::shape(case.operation)),
         Expect::Error(word) => format!("wb expects the error word {}", word.word()),
     }
+}
+
+/// The tool an operation of `adapter` starts with, in its first list.
+pub fn tool_of<'a>(adapter: &'a Adapter, operation: &str) -> Option<&'a str> {
+    adapter
+        .operation(operation)?
+        .run
+        .first()
+        .and_then(|list| list.first())
+        .map(String::as_str)
+}
+
+/// The reason the recording of the tool of `case` says the tool cannot give it, where it does: the
+/// case is skipped, not run.
+pub fn skipped<'a>(adapter: &Adapter, recordings: &'a Recordings, case: &Case) -> Option<&'a str> {
+    let tool = tool_of(adapter, case.operation)?;
+    recordings.of(tool)?.cannot(case.operation, case.name)
+}
+
+/// A call of the recording that a case of `cannot:` would start: the words of a list of the
+/// operation, with the value `wb` gives left open, and a value that no case of `cases:` has. The
+/// words of the first such call, where there is one.
+pub fn call_of_cannot(adapter: &Adapter, recording: &Recording, operation: &str) -> Option<String> {
+    let lists = &adapter.operation(operation)?.run;
+    let placeholder = format!("{{{}}}", interface::gives(operation)[0]);
+    let values: Vec<(&str, &str)> = recording
+        .values
+        .iter()
+        .map(|(name, value)| (name.as_str(), value.as_str()))
+        .collect();
+    for call in &recording.calls {
+        for list in lists.iter().filter(|list| list.len() == call.argv.len()) {
+            let mut open = None;
+            let same = list.iter().zip(&call.argv).all(|(word, said)| {
+                if *word == placeholder {
+                    open = Some(said.as_str());
+                    true
+                } else {
+                    run::fill(word, &values).is_ok_and(|filled| filled == *said)
+                }
+            });
+            let recorded = recording
+                .cases
+                .iter()
+                .any(|input| input.operation == operation && Some(input.value.as_str()) == open);
+            if same && !recorded {
+                return Some(call.argv.join(" "));
+            }
+        }
+    }
+    None
 }
 
 /// Runs `case` on `adapter`, with the input the recording of the tool of its operation's first list
