@@ -180,7 +180,7 @@ fn with_cases(entries: &str) -> String {
 #[test]
 fn test_the_cases_of_a_recording_are_read() {
     let recording = load(&fixture_recording()).unwrap();
-    assert_eq!(recording.cases.len(), 52);
+    assert_eq!(recording.cases.len(), 53);
     assert_eq!(
         recording.input("issue_text", "good"),
         Some(&Input {

@@ -58,6 +58,7 @@ cases:
     green: {change: "21"}
     red: {change: "22"}
     pending: {change: "27"}
+    skipped: {change: "28"}
     not_found: {change: "404"}
     no_access: {change: "21", values: {project: example/private}}
     not_signed_in: {change: "23"}
@@ -308,6 +309,11 @@ calls:
     exit: 3
     stdout: ""
     stderr: "fixture: no checks for change 27\n"
+  - argv: [fixture, checks, "28", --project, example/other, --format, json]
+    stdin: ""
+    exit: 0
+    stdout: "[{\"name\": \"build\", \"state\": \"skipped\"}, {\"name\": \"test\", \"state\": \"skipped\"}]\n"
+    stderr: ""
   - argv: [fixture, checks, "404", --project, example/other, --format, json]
     stdin: ""
     exit: 1

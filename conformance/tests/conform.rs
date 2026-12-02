@@ -31,7 +31,7 @@ fn starting<'a>(lines: &'a [String], prefix: &str) -> Vec<&'a String> {
 fn test_conform_passes_the_good_adapter_on_the_three_suites() {
     let ran = conform_fixture("good.yml");
     assert_eq!(ran.lines, all_ok("fixtures/adapters/good.yml"), "{}", ran.errors);
-    assert_eq!(ran.lines.len(), 52);
+    assert_eq!(ran.lines.len(), 53);
     assert_eq!(ran.status, 0, "{}", ran.errors);
 }
 
@@ -137,8 +137,8 @@ fn test_conform_runs_every_file_and_fails_where_one_fails() {
     );
     assert_eq!(ran.status, 1);
     assert_eq!(ran.lines.len(), 53, "{:?}", ran.lines);
-    assert_eq!(ran.lines[..52], all_ok("fixtures/adapters/good.yml")[..]);
-    assert!(ran.lines[52].starts_with("FAILED fixtures/adapters/missing-operation.yml change draft_change load: "));
+    assert_eq!(ran.lines[..53], all_ok("fixtures/adapters/good.yml")[..]);
+    assert!(ran.lines[53].starts_with("FAILED fixtures/adapters/missing-operation.yml change draft_change load: "));
 }
 
 /// A checkout with `adapters/` holding the good adapter as `fixture.yml`, and the recording of
