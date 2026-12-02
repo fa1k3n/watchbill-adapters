@@ -1,6 +1,7 @@
 # The adapter of `glab`, the GitLab CLI.
 # The recorded answers of `glab` (conformance/recordings/glab.yml) were run against it.
 # A GitLab of one's own is written in the value `repository`: `HOST/GROUP/NAME`.
+# That is how `glab` reads a repository on another host. It is untried here: only gitlab.com is recorded.
 name: gitlab
 implements:
   interface: "1.0"
@@ -48,11 +49,16 @@ operations:
     run: [glab, mr, list, -R, "{repository}", --source-branch, "{branch}",
           --output, json, --jq, ".[].iid"]
 
+  # `glab mr create` needs a clone with the branch pushed.
+  # How `wb` runs `draft_change` there is a matter of `wb` (fa1k3n/watchbill#188), not of this adapter.
   draft_change:
     run: [glab, mr, create, -R, "{repository}", --source-branch, "{branch}",
           --draft, --fill, --push=false, --yes, --description-file, "-"]
     stdin: description
 
+  # `skipped`, `manual`, `scheduled`, a pipeline not yet made, and every other status
+  # that is not success, failed or canceled is `pending`.
+  # The owner decides whether any of them should be another word.
   change_checks:
     run: [glab, mr, view, "{change}", -R, "{repository}", --output, json,
           --jq, "{status: .head_pipeline.status}"]

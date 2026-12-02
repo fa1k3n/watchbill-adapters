@@ -9,6 +9,10 @@ The project's path is the owner's own, so it is given by the environment and nev
 every call and answer has it replaced by `example/trial` (its URL-encoded form by
 `example%2Ftrial`, its two parts by `example` and `trial`), in the same way everywhere.
 The owner's profile name, if `glab` prints one, is left out. Nothing else is changed.
+The path of the project and its two parts are replaced as plain substrings, so a group or name
+that is a common word would rewrite other text as well.
+The copy of the configuration that holds the token is removed when the script ends (at exit), whether the run
+succeeds or not. The script leaves the draft merge request it made open: the person closes it.
 
 The project must hold already, made by the person who records:
   GL_PROJECT   the path of the project, group/name
@@ -20,7 +24,7 @@ The project must hold already, made by the person who records:
                the text CHANGE_TEXT below, % standing for the word green, red or pending
   GL_PROFILE   (optional) the profile name to leave out
 """
-import json, os, re, shutil, subprocess, sys, tempfile, time
+import atexit, json, os, re, shutil, subprocess, sys, tempfile, time
 
 OUT = sys.argv[1]
 PROJECT = os.environ["GL_PROJECT"]
@@ -50,7 +54,13 @@ config = tempfile.mkdtemp(prefix="glab-config-")
 signedout = tempfile.mkdtemp(prefix="glab-config-")
 REPLACE.append((config, "/tmp/glab-config"))
 REPLACE.append((signedout, "/tmp/glab-config"))
+# Removed when the script ends, whether the run succeeds or not.
+atexit.register(shutil.rmtree, config, True)
+atexit.register(shutil.rmtree, signedout, True)
 shutil.copytree(os.path.expanduser("~/.config/glab-cli"), config, dirs_exist_ok=True)
+
+
+VERSION = re.search(r"\d+\.\d+\.\d+", subprocess.run(["glab", "--version"], capture_output=True, text=True, check=True).stdout).group(0)
 
 
 def shown(text):
@@ -194,8 +204,6 @@ case("draft_change", "good", branch="rec-draft")
 made = draft("rec-draft")
 assert made["exit"] == 0, made
 print("drafted change", made["stdout"].strip().rsplit("/", 1)[1], file=sys.stderr)
-shutil.rmtree(config)
-shutil.rmtree(signedout)
 
 
 def q(s):
@@ -211,11 +219,12 @@ head = [
     "# The recorded answers of `glab`, the GitLab CLI, made by running the real tool against a project of its own.",
     "# A script ran each call and recorded what `glab` answered.",
     "# The `cases:` and `cannot:` tables are written to match those calls.",
-    "# It was recorded with `glab 1.131.0`, signed in to gitlab.com.",
+    "# It was recorded with `glab %s`, signed in to gitlab.com. The version is that of `glab --version`, noted when recording." % VERSION,
     "# The edits to what `glab` printed are these.",
     "# The path of the project, and its two parts, are replaced by `example/trial`, `example` and `trial`,",
     "# in the same way in every call and answer, and its URL-encoded form by `example%2Ftrial`.",
-    "# The folder of a signed-out configuration, in a message about a recovery file, is written `/tmp/glab-config`.",
+    "# The folder of the copy of the configuration, in a message about a recovery file, is written `/tmp/glab-config`.",
+    "# The copy is signed in for most calls, and holds no sign-in for the case not_signed_in.",
     "# Where `glab` broke a line of a message inside the path, the break is gone with the path.",
     "# The profile name that `glab` may print after the login is left out; it printed none.",
     "# No other edit was made.",

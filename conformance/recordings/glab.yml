@@ -1,11 +1,12 @@
 # The recorded answers of `glab`, the GitLab CLI, made by running the real tool against a project of its own.
 # A script ran each call and recorded what `glab` answered.
 # The `cases:` and `cannot:` tables are written to match those calls.
-# It was recorded with `glab 1.131.0`, signed in to gitlab.com.
+# It was recorded with `glab 1.131.0`, signed in to gitlab.com. The version is that of `glab --version`, noted when recording.
 # The edits to what `glab` printed are these.
 # The path of the project, and its two parts, are replaced by `example/trial`, `example` and `trial`,
 # in the same way in every call and answer, and its URL-encoded form by `example%2Ftrial`.
-# The folder of a signed-out configuration, in a message about a recovery file, is written `/tmp/glab-config`.
+# The folder of the copy of the configuration, in a message about a recovery file, is written `/tmp/glab-config`.
+# The copy is signed in for most calls, and holds no sign-in for the case not_signed_in.
 # Where `glab` broke a line of a message inside the path, the break is gone with the path.
 # The profile name that `glab` may print after the login is left out; it printed none.
 # No other edit was made.
