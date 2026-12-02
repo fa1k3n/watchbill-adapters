@@ -102,6 +102,23 @@ fn expected(case: &Case, input: Option<&Input>) -> String {
     }
 }
 
+/// The tool an operation of `adapter` starts with, in its first list.
+pub fn tool_of<'a>(adapter: &'a Adapter, operation: &str) -> Option<&'a str> {
+    adapter
+        .operation(operation)?
+        .run
+        .first()
+        .and_then(|list| list.first())
+        .map(String::as_str)
+}
+
+/// The reason the recording of the tool of `case` says the tool cannot give it, where it does: the
+/// case is skipped, not run.
+pub fn skipped<'a>(adapter: &Adapter, recordings: &'a Recordings, case: &Case) -> Option<&'a str> {
+    let tool = tool_of(adapter, case.operation)?;
+    recordings.of(tool)?.cannot(case.operation, case.name)
+}
+
 /// Runs `case` on `adapter`, with the input the recording of the tool of its operation's first list
 /// names for it. A failure says what it gave, and what `wb` expects.
 pub fn run_case(adapter: &Adapter, recordings: &Recordings, case: &Case) -> Result<(), String> {

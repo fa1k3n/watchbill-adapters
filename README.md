@@ -63,6 +63,10 @@ The RPMs that are released are built and signed by CI, never by hand.
 The conformance suites of the kinds are in `conformance/`, with their runner, the command `conform`.
 It runs each adapter against recorded answers of its tool, and needs `cargo`, `rust`, `rust-yaml-rust2-devel` and `jq`.
 Run `cargo test` in `conformance/`, then `conformance/target/debug/conform` at the top of the checkout.
+A recording may name, in `cannot:`, the error-word cases its tool cannot give.
+Each has a reason.
+`conform` skips these cases and counts them.
+The error words skipped for a tool are not tested for it.
 
 ## Adding an adapter of your own
 
