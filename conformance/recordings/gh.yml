@@ -1,6 +1,7 @@
 # The recorded answers of `gh`, the GitHub CLI, made by running the real tool against a repository of its own.
-# A script ran each call and wrote what `gh` answered; nothing here was written by hand.
-# Only the owner's profile name, which `gh` prints after the login, was left out.
+# A script ran each call and recorded what `gh` answered.
+# The `cases:` and `cannot:` tables are written to match those calls.
+# The profile name that `gh` prints after the login was left out, which is the only edit to what `gh` printed.
 values:
   repository: fa1k3n/watchbill-trial
 
@@ -50,6 +51,30 @@ cases:
     not_signed_in: {change: "998"}
     unreachable: {change: "997"}
     refused: {change: "17", values: {repository: not-a-repository}}
+
+# The cases the tool cannot give, each with the reason. They are skipped, not failed.
+cannot:
+  issue_text:
+    no_access: "The tool answers not found, never forbidden, for a repository the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
+  issue_address:
+    no_access: "The tool answers not found, never forbidden, for a repository the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
+  change_text:
+    no_access: "The tool answers not found, never forbidden, for a repository the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
+  change_address:
+    no_access: "The tool answers not found, never forbidden, for a repository the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
+  change_of_branch:
+    no_access: "The tool answers not found, never forbidden, for a repository the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
+  draft_change:
+    no_access: "The tool answers not found, never forbidden, for a repository the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
+  change_checks:
+    no_access: "The tool answers not found, never forbidden, for a repository the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
 
 calls:
   - argv: ["gh", "pr", "checks", "19", "--repo", "fa1k3n/watchbill-trial", "--json", "bucket"]
