@@ -75,7 +75,12 @@ fn refused(text: &str, named: &[&str]) -> String {
         ran.errors
     );
     for name in named {
-        assert!(ran.errors.contains(name), "the message lacks {:?}: {}", name, ran.errors);
+        assert!(
+            ran.errors.contains(name),
+            "the message lacks {:?}: {}",
+            name,
+            ran.errors
+        );
     }
     ran.errors
 }
@@ -90,7 +95,11 @@ fn test_a_recording_with_cannot_passes_with_those_cases_skipped() {
     assert_eq!(&ran.lines[..52], &expected[..], "{}", ran.errors);
     let skipped = ran.lines.iter().filter(|line| line.starts_with("skipped ")).count();
     assert_eq!(skipped, 14 + 1, "14 cases and the count: {:?}", ran.lines);
-    assert!(ran.lines.iter().all(|line| !line.starts_with("FAILED")), "{:?}", ran.lines);
+    assert!(
+        ran.lines.iter().all(|line| !line.starts_with("FAILED")),
+        "{:?}",
+        ran.lines
+    );
 }
 
 #[test]
@@ -107,7 +116,11 @@ fn test_conform_ends_with_the_count_of_the_cases_it_skipped() {
     let (ran, _folder) = run(&cannot_recording());
     let last = ran.lines.last().expect("conform printed nothing");
     assert!(last.contains("14") && last.contains("skipped"), "{:?}", last);
-    assert!(!last.starts_with("skipped adapters/"), "the count is not a case: {}", last);
+    assert!(
+        !last.starts_with("skipped adapters/"),
+        "the count is not a case: {}",
+        last
+    );
     assert_eq!(ran.lines.len(), 52 + 1, "{:?}", ran.lines);
 }
 
@@ -140,7 +153,10 @@ fn test_a_case_neither_recorded_nor_listed_still_fails() {
         failed[0]
     );
     assert!(failed[0].contains("cases"), "{}", failed[0]);
-    assert!(ran.lines.iter().any(|line| line.starts_with("skipped ") && line.contains("issue_text no_access")));
+    assert!(ran
+        .lines
+        .iter()
+        .any(|line| line.starts_with("skipped ") && line.contains("issue_text no_access")));
 }
 
 #[test]
@@ -187,8 +203,16 @@ fn test_a_case_the_suites_do_not_have_is_refused() {
 fn test_a_case_that_is_not_an_error_word_is_refused() {
     // Each is added to `cannot:`, and taken out of `cases:` so the refusal is about the word alone.
     let others: [(&str, &str, &str); 6] = [
-        ("issue_text", "good", "    good: {issue: \"1\", text: \"The text of issue 1.\"}\n"),
-        ("change_of_branch", "one", "    one: {branch: with-change, number: \"1\"}\n"),
+        (
+            "issue_text",
+            "good",
+            "    good: {issue: \"1\", text: \"The text of issue 1.\"}\n",
+        ),
+        (
+            "change_of_branch",
+            "one",
+            "    one: {branch: with-change, number: \"1\"}\n",
+        ),
         ("change_of_branch", "none", "    none: {branch: without-change}\n"),
         ("change_checks", "green", "    green: {change: \"1\"}\n"),
         ("change_checks", "red", "    red: {change: \"8\"}\n"),
@@ -199,7 +223,10 @@ fn test_a_case_that_is_not_an_error_word_is_refused() {
         let text = with(
             &text,
             &reasons(operation),
-            &format!("  {}:\n    {}: \"x\"\n    no_access: \"{}\"\n    rate_limited: \"{}\"\n", operation, name, NO_ACCESS, LIMIT),
+            &format!(
+                "  {}:\n    {}: \"x\"\n    no_access: \"{}\"\n    rate_limited: \"{}\"\n",
+                operation, name, NO_ACCESS, LIMIT
+            ),
         );
         refused(&text, &[operation, name, "error word"]);
     }
@@ -221,7 +248,10 @@ fn test_a_reason_that_is_not_a_text_is_refused() {
         let text = with(
             &cannot_recording(),
             &reasons("issue_text"),
-            &format!("  issue_text:\n    no_access: {}\n    rate_limited: \"{}\"\n", bad, LIMIT),
+            &format!(
+                "  issue_text:\n    no_access: {}\n    rate_limited: \"{}\"\n",
+                bad, LIMIT
+            ),
         );
         refused(&text, &["issue_text", "no_access", "reason"]);
     }
