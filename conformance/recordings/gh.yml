@@ -1,6 +1,7 @@
 # The recorded answers of `gh`, the GitHub CLI, made by running the real tool against a repository of its own.
 # A script ran each call and recorded what `gh` answered.
 # The `cases:` and `cannot:` tables are written to match those calls.
+# It was recorded with `gh version 2.104.0 (2026-11-16)`.
 # The profile name that `gh` prints after the login was left out, which is the only edit to what `gh` printed.
 values:
   repository: fa1k3n/watchbill-trial
