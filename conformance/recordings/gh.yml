@@ -48,6 +48,7 @@ cases:
     green: {change: "17"}
     red: {change: "18"}
     pending: {change: "19"}
+    skipped: {change: "21"}
     not_found: {change: "9999"}
     not_signed_in: {change: "998"}
     unreachable: {change: "997"}
@@ -257,6 +258,11 @@ calls:
     stdin: ""
     exit: 0
     stdout: "[{\"bucket\":\"fail\"}]\n"
+    stderr: ""
+  - argv: ["gh", "pr", "checks", "21", "--repo", "fa1k3n/watchbill-trial", "--json", "bucket"]
+    stdin: ""
+    exit: 0
+    stdout: "[{\"bucket\":\"skipping\"}]\n"
     stderr: ""
   - argv: ["gh", "pr", "checks", "9999", "--repo", "fa1k3n/watchbill-trial", "--json", "bucket"]
     stdin: ""
