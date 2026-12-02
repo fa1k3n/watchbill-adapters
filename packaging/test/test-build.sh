@@ -84,6 +84,13 @@ else
   fail test_build_installs_github "github.yml is not installed as 0644 root in the RPM of the checkout"
 fi
 
+if rpm -qp --qf '[%{FILEMODES:perms} %{FILEUSERNAME} %{FILENAMES}\n]' "$real" |
+  grep -qx -- '-rw-r--r-- root /usr/share/watchbill/adapters/gitlab.yml'; then
+  ok test_build_installs_gitlab
+else
+  fail test_build_installs_gitlab "gitlab.yml is not installed as 0644 root in the RPM of the checkout"
+fi
+
 # An adapter of adapters/ is installed under /usr/share/watchbill/adapters/, read-only to all but root.
 files=$(rpm -qp --qf '[%{FILEMODES:perms} %{FILEUSERNAME} %{FILENAMES}\n]' "$example")
 if echo "$files" | grep -qx -- '-rw-r--r-- root /usr/share/watchbill/adapters/example.yml'; then

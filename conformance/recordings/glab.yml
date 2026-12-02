@@ -1,0 +1,329 @@
+# The recorded answers of `glab`, the GitLab CLI, made by running the real tool against a project of its own.
+# A script ran each call and recorded what `glab` answered.
+# The `cases:` and `cannot:` tables are written to match those calls.
+# It was recorded with `glab 1.131.0`, signed in to gitlab.com. The version is that of `glab --version`, noted when recording.
+# The edits to what `glab` printed are these.
+# The path of the project, and its two parts, are replaced by `example/trial`, `example` and `trial`,
+# in the same way in every call and answer, and its URL-encoded form by `example%2Ftrial`.
+# The folder of the copy of the configuration, in a message about a recovery file, is written `/tmp/glab-config`.
+# The copy is signed in for most calls, and holds no sign-in for the case not_signed_in.
+# Where `glab` broke a line of a message inside the path, the break is gone with the path.
+# The profile name that `glab` may print after the login is left out; it printed none.
+# No other edit was made.
+# The case not_signed_in is run with a token that gitlab.com does not accept, and an empty configuration.
+# `glab` with no token at all is answered not found for a private project, as for one that does not exist.
+values:
+  repository: example/trial
+
+cases:
+  issue_text:
+    good: {issue: "1", text: "This issue is for the recording of the GitLab adapter."}
+    not_found: {issue: "9999"}
+    not_signed_in: {issue: "998"}
+    unreachable: {issue: "997"}
+    refused: {issue: "1", values: {repository: not-a-repository}}
+  issue_address:
+    good: {issue: "1"}
+    not_found: {issue: "9999"}
+    not_signed_in: {issue: "998"}
+    unreachable: {issue: "997"}
+    refused: {issue: "1", values: {repository: not-a-repository}}
+  change_text:
+    good: {change: "1", text: "This change is for the recording of the GitLab adapter (green)."}
+    not_found: {change: "9999"}
+    not_signed_in: {change: "998"}
+    unreachable: {change: "997"}
+    refused: {change: "1", values: {repository: not-a-repository}}
+  change_address:
+    good: {change: "1"}
+    not_found: {change: "9999"}
+    not_signed_in: {change: "998"}
+    unreachable: {change: "997"}
+    refused: {change: "1", values: {repository: not-a-repository}}
+  change_of_branch:
+    one: {branch: "rec-green", number: "1"}
+    none: {branch: "rec-without-change"}
+    not_found: {branch: "rec-green", values: {repository: wb-recording-no-such-group/no-such-project}}
+    not_signed_in: {branch: "rec-signed-out"}
+    unreachable: {branch: "rec-unreachable"}
+    refused: {branch: "rec-green", values: {repository: not-a-repository}}
+  draft_change:
+    not_found: {branch: "rec-draft", values: {repository: wb-recording-no-such-group/no-such-project}}
+    not_signed_in: {branch: "rec-signed-out"}
+    unreachable: {branch: "rec-unreachable"}
+    refused: {branch: "rec-draft", values: {repository: not-a-repository}}
+    good: {branch: "rec-draft"}
+  change_checks:
+    green: {change: "1"}
+    red: {change: "2"}
+    pending: {change: "3"}
+    not_found: {change: "9999"}
+    not_signed_in: {change: "998"}
+    unreachable: {change: "997"}
+    refused: {change: "1", values: {repository: not-a-repository}}
+
+# The cases the tool cannot give, each with the reason. They are skipped, not failed.
+cannot:
+  issue_text:
+    no_access: "The tool answers not found, never forbidden, for a project the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
+  issue_address:
+    no_access: "The tool answers not found, never forbidden, for a project the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
+  change_text:
+    no_access: "The tool answers not found, never forbidden, for a project the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
+  change_address:
+    no_access: "The tool answers not found, never forbidden, for a project the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
+  change_of_branch:
+    no_access: "The tool answers not found, never forbidden, for a project the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
+  draft_change:
+    no_access: "A change cannot be made in a project of someone else to try it, and the tool answers not found for a project the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
+  change_checks:
+    no_access: "The tool answers not found, never forbidden, for a project the account cannot see."
+    rate_limited: "The limit cannot be used up on purpose."
+
+calls:
+  - argv: ["glab", "issue", "view", "1", "-R", "example/trial", "--output", "json", "--jq", ".description"]
+    stdin: ""
+    exit: 0
+    stdout: "This issue is for the recording of the GitLab adapter.\n"
+    stderr: ""
+  - argv: ["glab", "issue", "view", "9999", "-R", "example/trial", "--output", "json", "--jq", ".description"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"404 Not Found\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  404 Not Found.                                                                                                      \n\n"
+  - argv: ["glab", "issue", "view", "998", "-R", "example/trial", "--output", "json", "--jq", ".description"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"GET https://gitlab.com/api/v4/projects/example%2Ftrial/issues/998: 401 {message: 401 Unauthorized}\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  GET https://gitlab.com/api/v4/projects/example%2Ftrial/issues/998: 401 {message:\n  401 Unauthorized}.                                                                                                  \n\n"
+  - argv: ["glab", "issue", "view", "997", "-R", "example/trial", "--output", "json", "--jq", ".description"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"Get \\\"https://gitlab.com/api/v4/projects/example%2Ftrial/issues/997\\\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  Get \"https://gitlab.com/api/v4/projects/example%2Ftrial/issues/997\":            \n  proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused.                                                \n\n"
+  - argv: ["glab", "issue", "view", "1", "-R", "not-a-repository", "--output", "json", "--jq", ".description"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"expected the \\\"[HOST/]OWNER/[NAMESPACE/]REPO\\\" format, got \\\"not-a-repository\\\"\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  expected the \"[HOST/]OWNER/[NAMESPACE/]REPO\" format, got \"not-a-repository\".                                        \n\n"
+  - argv: ["glab", "issue", "view", "1", "-R", "example/trial"]
+    stdin: ""
+    exit: 0
+    stdout: "title:\tIssue for the recording of the GitLab adapter\nstate:\topen\nauthor:\tfa1k3n\nlabels:\t\ncomments:\t0\nassignees:\t\n--\nThis issue is for the recording of the GitLab adapter.\n"
+    stderr: ""
+  - argv: ["glab", "issue", "view", "1", "-R", "example/trial", "--comments"]
+    stdin: ""
+    exit: 0
+    stdout: "title:\tIssue for the recording of the GitLab adapter\nstate:\topen\nauthor:\tfa1k3n\nlabels:\t\ncomments:\t0\nassignees:\t\n--\nThis issue is for the recording of the GitLab adapter.\n\n--\ncomments/notes:\n\n"
+    stderr: ""
+  - argv: ["glab", "issue", "view", "9999", "-R", "example/trial"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  404 Not Found.                                                                                                      \n\n"
+  - argv: ["glab", "issue", "view", "9999", "-R", "example/trial", "--comments"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  404 Not Found.                                                                                                      \n\n"
+  - argv: ["glab", "issue", "view", "998", "-R", "example/trial"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  GET https://gitlab.com/api/v4/projects/example%2Ftrial/issues/998: 401 {message:\n  401 Unauthorized}.                                                                                                  \n\n"
+  - argv: ["glab", "issue", "view", "998", "-R", "example/trial", "--comments"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  GET https://gitlab.com/api/v4/projects/example%2Ftrial/issues/998: 401 {message:\n  401 Unauthorized}.                                                                                                  \n\n"
+  - argv: ["glab", "issue", "view", "997", "-R", "example/trial"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  Get \"https://gitlab.com/api/v4/projects/example%2Ftrial/issues/997\":            \n  proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused.                                                \n\n"
+  - argv: ["glab", "issue", "view", "997", "-R", "example/trial", "--comments"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  Get \"https://gitlab.com/api/v4/projects/example%2Ftrial/issues/997\":            \n  proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused.                                                \n\n"
+  - argv: ["glab", "issue", "view", "1", "-R", "not-a-repository"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  expected the \"[HOST/]OWNER/[NAMESPACE/]REPO\" format, got \"not-a-repository\".                                        \n\n"
+  - argv: ["glab", "issue", "view", "1", "-R", "not-a-repository", "--comments"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  expected the \"[HOST/]OWNER/[NAMESPACE/]REPO\" format, got \"not-a-repository\".                                        \n\n"
+  - argv: ["glab", "mr", "view", "1", "-R", "example/trial", "--output", "json", "--jq", ".description"]
+    stdin: ""
+    exit: 0
+    stdout: "This change is for the recording of the GitLab adapter (green).\n"
+    stderr: ""
+  - argv: ["glab", "mr", "view", "9999", "-R", "example/trial", "--output", "json", "--jq", ".description"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"failed to get merge request 9999: 404 Not Found\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  failed to get merge request 9999: 404 Not Found.                                                                    \n\n"
+  - argv: ["glab", "mr", "view", "998", "-R", "example/trial", "--output", "json", "--jq", ".description"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"failed to get merge request 998: GET https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests/998: 401 {message: 401 Unauthorized}\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  failed to get merge request 998: GET https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests/998: 401 {message: 401 Unauthorized}.                                                        \n\n"
+  - argv: ["glab", "mr", "view", "997", "-R", "example/trial", "--output", "json", "--jq", ".description"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"failed to get merge request 997: Get \\\"https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests/997?include_diverged_commits_count=true\\u0026include_rebase_in_progress=true\\u0026render_html=true\\\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  failed to get merge request 997: Get \"https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests/997?include_diverged_commits_count=true&include_rebase_in_progress=true&render_htm\n  l=true\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused.                                       \n\n"
+  - argv: ["glab", "mr", "view", "1", "-R", "not-a-repository", "--output", "json", "--jq", ".description"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"expected the \\\"[HOST/]OWNER/[NAMESPACE/]REPO\\\" format, got \\\"not-a-repository\\\"\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  expected the \"[HOST/]OWNER/[NAMESPACE/]REPO\" format, got \"not-a-repository\".                                        \n\n"
+  - argv: ["glab", "mr", "view", "1", "-R", "example/trial"]
+    stdin: ""
+    exit: 0
+    stdout: "title:\tDraft: A change for the recording of the GitLab adapter (green)\nstate:\topen\nauthor:\tfa1k3n\nlabels:\t\nassignees:\t\nreviewers:\t\nsource_branch:\trec-green\ntarget_branch:\tmain\ncomments:\t0\nnumber:\t1\nurl:\thttps://gitlab.com/example/trial/-/merge_requests/1\n--\nThis change is for the recording of the GitLab adapter (green).\n"
+    stderr: ""
+  - argv: ["glab", "mr", "view", "1", "-R", "example/trial", "--comments"]
+    stdin: ""
+    exit: 0
+    stdout: "title:\tDraft: A change for the recording of the GitLab adapter (green)\nstate:\topen\nauthor:\tfa1k3n\nlabels:\t\nassignees:\t\nreviewers:\t\nsource_branch:\trec-green\ntarget_branch:\tmain\ncomments:\t0\nnumber:\t1\nurl:\thttps://gitlab.com/example/trial/-/merge_requests/1\n--\nThis change is for the recording of the GitLab adapter (green).\nThis merge request has no comments.\n"
+    stderr: ""
+  - argv: ["glab", "mr", "view", "9999", "-R", "example/trial"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  failed to get merge request 9999: 404 Not Found.                                                                    \n\n"
+  - argv: ["glab", "mr", "view", "9999", "-R", "example/trial", "--comments"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  failed to get merge request 9999: 404 Not Found.                                                                    \n\n"
+  - argv: ["glab", "mr", "view", "998", "-R", "example/trial"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  failed to get merge request 998: GET https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests/998: 401 {message: 401 Unauthorized}.                                                        \n\n"
+  - argv: ["glab", "mr", "view", "998", "-R", "example/trial", "--comments"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  failed to get merge request 998: GET https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests/998: 401 {message: 401 Unauthorized}.                                                        \n\n"
+  - argv: ["glab", "mr", "view", "997", "-R", "example/trial"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  failed to get merge request 997: Get \"https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests/997\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused.        \n\n"
+  - argv: ["glab", "mr", "view", "997", "-R", "example/trial", "--comments"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  failed to get merge request 997: Get \"https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests/997\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused.        \n\n"
+  - argv: ["glab", "mr", "view", "1", "-R", "not-a-repository"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  expected the \"[HOST/]OWNER/[NAMESPACE/]REPO\" format, got \"not-a-repository\".                                        \n\n"
+  - argv: ["glab", "mr", "view", "1", "-R", "not-a-repository", "--comments"]
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  expected the \"[HOST/]OWNER/[NAMESPACE/]REPO\" format, got \"not-a-repository\".                                        \n\n"
+  - argv: ["glab", "mr", "list", "-R", "example/trial", "--source-branch", "rec-green", "--output", "json", "--jq", ".[].iid"]
+    stdin: ""
+    exit: 0
+    stdout: "1\n"
+    stderr: ""
+  - argv: ["glab", "mr", "list", "-R", "example/trial", "--source-branch", "rec-without-change", "--output", "json", "--jq", ".[].iid"]
+    stdin: ""
+    exit: 0
+    stdout: ""
+    stderr: ""
+  - argv: ["glab", "mr", "list", "-R", "wb-recording-no-such-group/no-such-project", "--source-branch", "rec-green", "--output", "json", "--jq", ".[].iid"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"404 Not Found\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  404 Not Found.                                                                                                      \n\n"
+  - argv: ["glab", "mr", "list", "-R", "example/trial", "--source-branch", "rec-signed-out", "--output", "json", "--jq", ".[].iid"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"GET https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests: 401 {message: 401 Unauthorized}\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  GET https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests: 401      \n  {message: 401 Unauthorized}.                                                                                        \n\n"
+  - argv: ["glab", "mr", "list", "-R", "example/trial", "--source-branch", "rec-unreachable", "--output", "json", "--jq", ".[].iid"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"Get \\\"https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests?page=1\\u0026per_page=30\\u0026source_branch=rec-unreachable\\u0026state=opened\\\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  Get \"https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests?page=1&per_page=30&source_branch=rec-unreachable&state=opened\": proxyconnect tcp: dial tcp   \n  127.0.0.1:1: connect: connection refused.                                                                           \n\n"
+  - argv: ["glab", "mr", "list", "-R", "not-a-repository", "--source-branch", "rec-green", "--output", "json", "--jq", ".[].iid"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"expected the \\\"[HOST/]OWNER/[NAMESPACE/]REPO\\\" format, got \\\"not-a-repository\\\"\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  expected the \"[HOST/]OWNER/[NAMESPACE/]REPO\" format, got \"not-a-repository\".                                        \n\n"
+  - argv: ["glab", "mr", "create", "-R", "wb-recording-no-such-group/no-such-project", "--source-branch", "rec-draft", "--draft", "--fill", "--push=false", "--yes", "--description-file", "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "Failed to create merge request. Created recovery file: /tmp/glab-config/recover/wb-recording-no-such-group/no-such-project/mr.json\nRun the command again with the '--recover' option to retry.\n          \n   ERROR  \n          \n  404 Not Found.                                                                                                      \n\n"
+  - argv: ["glab", "mr", "create", "-R", "example/trial", "--source-branch", "rec-signed-out", "--draft", "--fill", "--push=false", "--yes", "--description-file", "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "Failed to create merge request. Created recovery file: /tmp/glab-config/recover/example/trial/mr.json\nRun the command again with the '--recover' option to retry.\n          \n   ERROR  \n          \n  GET https://gitlab.com/api/v4/projects/example%2Ftrial: 401 {message: 401       \n  Unauthorized}.                                                                                                      \n\n"
+  - argv: ["glab", "mr", "create", "-R", "example/trial", "--source-branch", "rec-unreachable", "--draft", "--fill", "--push=false", "--yes", "--description-file", "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "Failed to create merge request. Created recovery file: /tmp/glab-config/recover/example/trial/mr.json\nRun the command again with the '--recover' option to retry.\n          \n   ERROR  \n          \n  Get \"https://gitlab.com/api/v4/projects/example%2Ftrial?license=true&with_custom_attributes=true\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection      \n  refused.                                                                                                            \n\n"
+  - argv: ["glab", "mr", "create", "-R", "not-a-repository", "--source-branch", "rec-draft", "--draft", "--fill", "--push=false", "--yes", "--description-file", "-"]
+    stdin: "The description of the new change.\n"
+    exit: 1
+    stdout: ""
+    stderr: "          \n   ERROR  \n          \n  expected the \"[HOST/]OWNER/[NAMESPACE/]REPO\" format, got \"not-a-repository\".                                        \n\n"
+  - argv: ["glab", "mr", "view", "1", "-R", "example/trial", "--output", "json", "--jq", "{status: .head_pipeline.status}"]
+    stdin: ""
+    exit: 0
+    stdout: "{\"status\":\"success\"}\n"
+    stderr: ""
+  - argv: ["glab", "mr", "view", "2", "-R", "example/trial", "--output", "json", "--jq", "{status: .head_pipeline.status}"]
+    stdin: ""
+    exit: 0
+    stdout: "{\"status\":\"failed\"}\n"
+    stderr: ""
+  - argv: ["glab", "mr", "view", "3", "-R", "example/trial", "--output", "json", "--jq", "{status: .head_pipeline.status}"]
+    stdin: ""
+    exit: 0
+    stdout: "{\"status\":\"pending\"}\n"
+    stderr: ""
+  - argv: ["glab", "mr", "view", "9999", "-R", "example/trial", "--output", "json", "--jq", "{status: .head_pipeline.status}"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"failed to get merge request 9999: 404 Not Found\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  failed to get merge request 9999: 404 Not Found.                                                                    \n\n"
+  - argv: ["glab", "mr", "view", "998", "-R", "example/trial", "--output", "json", "--jq", "{status: .head_pipeline.status}"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"failed to get merge request 998: GET https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests/998: 401 {message: 401 Unauthorized}\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  failed to get merge request 998: GET https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests/998: 401 {message: 401 Unauthorized}.                                                        \n\n"
+  - argv: ["glab", "mr", "view", "997", "-R", "example/trial", "--output", "json", "--jq", "{status: .head_pipeline.status}"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"failed to get merge request 997: Get \\\"https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests/997?include_diverged_commits_count=true\\u0026include_rebase_in_progress=true\\u0026render_html=true\\\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  failed to get merge request 997: Get \"https://gitlab.com/api/v4/projects/example%2Ftrial/merge_requests/997?include_diverged_commits_count=true&include_rebase_in_progress=true&render_htm\n  l=true\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused.                                       \n\n"
+  - argv: ["glab", "mr", "view", "1", "-R", "not-a-repository", "--output", "json", "--jq", "{status: .head_pipeline.status}"]
+    stdin: ""
+    exit: 1
+    stdout: "{\"error\":{\"message\":\"expected the \\\"[HOST/]OWNER/[NAMESPACE/]REPO\\\" format, got \\\"not-a-repository\\\"\"}}\n"
+    stderr: "          \n   ERROR  \n          \n  expected the \"[HOST/]OWNER/[NAMESPACE/]REPO\" format, got \"not-a-repository\".                                        \n\n"
+  - argv: ["glab", "mr", "create", "-R", "example/trial", "--source-branch", "rec-draft", "--draft", "--fill", "--push=false", "--yes", "--description-file", "-"]
+    stdin: "The description of the new change.\n"
+    exit: 0
+    stdout: "https://gitlab.com/example/trial/-/merge_requests/6\n"
+    stderr: "\nCreating draft merge request for rec-draft into main in example/trial\n\n"

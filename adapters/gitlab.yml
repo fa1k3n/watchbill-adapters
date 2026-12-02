@@ -1,0 +1,69 @@
+# The adapter of `glab`, the GitLab CLI.
+# The recorded answers of `glab` (conformance/recordings/glab.yml) were run against it.
+# A GitLab of one's own is written in the value `repository`: `HOST/GROUP/NAME`.
+# That is how `glab` reads a repository on another host. It is untried here: only gitlab.com is recorded.
+name: gitlab
+implements:
+  interface: "1.0"
+  kinds: [tracker, change, ci]
+
+tools: [glab, jq]
+values:
+  repository: group/name
+
+# `glab` words a failure in its standard error, with the status of GitLab in it.
+# Connection failures come first: their text holds a URL, which could hold a number.
+# `glab` answers 404, never 403, for a project the account cannot see.
+# The patterns for no_access and rate_limited are a first guess: their cases are in `cannot:`.
+errors:
+  - output: "proxyconnect|dial tcp|connection refused|i/o timeout|no such host"
+    word: unreachable
+  - output: "401 {message|401 Unauthorized"
+    word: not_signed_in
+  - output: "403 Forbidden|403 {message"
+    word: no_access
+  - output: "404 Not Found"
+    word: not_found
+  - output: "429 Too Many Requests|429 {message|Retry later"
+    word: rate_limited
+  - otherwise: refused
+
+operations:
+  issue_text:
+    run: [glab, issue, view, "{issue}", -R, "{repository}", --output, json, --jq, .description]
+
+  issue_address:
+    run:
+      - [glab, issue, view, "{issue}", -R, "{repository}"]
+      - [glab, issue, view, "{issue}", -R, "{repository}", --comments]
+
+  change_text:
+    run: [glab, mr, view, "{change}", -R, "{repository}", --output, json, --jq, .description]
+
+  change_address:
+    run:
+      - [glab, mr, view, "{change}", -R, "{repository}"]
+      - [glab, mr, view, "{change}", -R, "{repository}", --comments]
+
+  change_of_branch:
+    run: [glab, mr, list, -R, "{repository}", --source-branch, "{branch}",
+          --output, json, --jq, ".[].iid"]
+
+  # `glab mr create` needs a clone with the branch pushed.
+  # How `wb` runs `draft_change` there is a matter of `wb` (fa1k3n/watchbill#188), not of this adapter.
+  draft_change:
+    run: [glab, mr, create, -R, "{repository}", --source-branch, "{branch}",
+          --draft, --fill, --push=false, --yes, --description-file, "-"]
+    stdin: description
+
+  # `skipped`, `manual`, `scheduled`, a pipeline not yet made, and every other status
+  # that is not success, failed or canceled is `pending`.
+  # The owner decides whether any of them should be another word.
+  change_checks:
+    run: [glab, mr, view, "{change}", -R, "{repository}", --output, json,
+          --jq, "{status: .head_pipeline.status}"]
+    result: >-
+      .status
+      | if . == "success" then "green"
+        elif . == "failed" or . == "canceled" then "red"
+        else "pending" end
