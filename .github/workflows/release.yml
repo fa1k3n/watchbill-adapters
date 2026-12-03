@@ -36,6 +36,8 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       sign: true
+    # The key is the secret of the environment `signing`: a called workflow sees no secret its caller does not pass.
+    secrets: inherit
 
   release:
     needs: [check, build]
