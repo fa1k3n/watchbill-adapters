@@ -5,7 +5,7 @@
 //! and the answer where only the tool knows it, are named by the recording of the tool, in its
 //! `cases:`. The calls are recorded from the tool, against a project of its own, and `cases:` is written to match them.
 
-use crate::adapter::Adapter;
+use crate::adapter::{Adapter, Tool};
 use crate::interface::{self, ErrorWord, Kind};
 use crate::recording::{Input, Recordings};
 use crate::run::{self, Fault, Outcome};
@@ -184,4 +184,76 @@ pub fn run_case(adapter: &Adapter, recordings: &Recordings, case: &Case) -> Resu
         }
     };
     Err(format!("{}; {}", gave, expected(case, Some(input))))
+}
+
+/// `signed_in` in a line of `conform` and in `cases:` of a recording: it belongs to a tool, not to a kind.
+pub const SIGNED_IN: &str = "signed_in";
+
+/// The two cases of `signed_in`, for each tool that has one: the name, and the error word `wb`
+/// expects, where it expects one and not success (exit status 0).
+pub const SIGNED_IN_CASES: [(&str, Option<ErrorWord>); 2] =
+    [("signed_in", None), ("not_signed_in", Some(ErrorWord::NotSignedIn))];
+
+/// What is wrong with the `sign_in` of `tool`, where something is: a tool the recording has calls of
+/// says how a person signs in to it. A tool with no recorded call and no `signed_in` needs none.
+pub fn sign_in_check(recordings: &Recordings, tool: &Tool) -> Option<String> {
+    let recorded = recordings
+        .of(&tool.name)
+        .is_some_and(|recording| !recording.calls.is_empty());
+    (recorded && tool.sign_in.is_none()).then(|| {
+        format!(
+            "the recording of {} holds calls of it, and the tool has no `sign_in`: say how a person signs in to it",
+            tool.name
+        )
+    })
+}
+
+/// Runs the case `name` of the `signed_in` of `tool` on `adapter`, with the input the recording of
+/// the tool names for it. A failure says what it gave, and what `wb` expects.
+pub fn run_signed_in_case(adapter: &Adapter, recordings: &Recordings, tool: &Tool, name: &str) -> Result<(), String> {
+    let wanted = SIGNED_IN_CASES
+        .iter()
+        .find(|case| case.0 == name)
+        .and_then(|case| case.1);
+    let expected = match wanted {
+        Some(word) => format!("wb expects the error word {}", word.word()),
+        None => "wb expects success, exit status 0".to_string(),
+    };
+    let fail = |fault: Fault| format!("{}; {}", fault, expected);
+    let operation = tool.signed_in.as_ref().ok_or_else(|| {
+        fail(Fault::NoOperation {
+            operation: SIGNED_IN.to_string(),
+        })
+    })?;
+    let first = operation
+        .run
+        .first()
+        .and_then(|list| list.first())
+        .map(String::as_str)
+        .unwrap_or_default();
+    let recording = recordings.of(first).ok_or_else(|| {
+        fail(Fault::NoRecording {
+            tool: first.to_string(),
+        })
+    })?;
+    let input = recording.input(SIGNED_IN, name).ok_or_else(|| {
+        format!(
+            "the recording of {} names no input for the case {} {} in its `cases`; {}",
+            first, SIGNED_IN, name, expected
+        )
+    })?;
+    let given: Vec<(&str, &str)> = input
+        .values
+        .iter()
+        .map(|(name, value)| (name.as_str(), value.as_str()))
+        .collect();
+    let outcome = run::run_lists(adapter, operation, &given, "", Some(name), recordings)
+        .map_err(|fault| format!("{}; {}", fault, expected))?;
+    let gave = match (&outcome, wanted) {
+        (Outcome::Answer(_), None) => return Ok(()),
+        (Outcome::Error(word), Some(wanted)) if *word == wanted => return Ok(()),
+        (Outcome::Answer(_), Some(_)) => "it gave success".to_string(),
+        (Outcome::Error(word), _) => format!("it gave the error word {}", word.word()),
+    };
+    Err(format!("{}; {}", gave, expected))
 }

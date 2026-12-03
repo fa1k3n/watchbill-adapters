@@ -44,6 +44,11 @@ It needs `jq` too, which runs the step that turns a tool's answer into `wb`'s wo
 
 Each adapter also names the tools it calls.
 `wb doctor` says whether each is there.
+Each adapter says how a person signs in to each tool.
+Where it can, it also says how to ask whether they are signed in, in `signed_in`, which a tool may leave out.
+`wb doctor` asks it only when told to by a flag that names it, as it uses the network.
+`wb` shows how to sign in and never runs it.
+The `gitlab` adapter asks `watchbill.yml` for the value `host`, the host that `glab` is asked about.
 
 ## Installing
 
@@ -83,6 +88,10 @@ A recording may name, in `cannot:`, the error-word cases its tool cannot give.
 Each has a reason.
 `conform` skips these cases and counts them.
 The error words skipped for a tool are not tested for it.
+Each tool with a `signed_in` has two more cases, `signed_in` and `not_signed_in`, run from the recording signed in and signed out.
+A call of a recording may name the `case` it answers, for these two cases alone, where the same words are run for both.
+Any other name is refused.
+The suite also checks that each tool with recorded calls has `sign_in`.
 
 ## Adding an adapter of your own
 

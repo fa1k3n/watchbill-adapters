@@ -162,7 +162,7 @@ fn test_a_list_of_words_with_no_recorded_answer_fails_naming_it() {
 #[test]
 fn test_a_tool_with_no_recording_fails_naming_it() {
     let text = with(
-        &with(&good_adapter(), "tools: [fixture, jq]", "tools: [fixture, other, jq]"),
+        &with(&good_adapter(), "  jq: {}\n", "  other: {}\n  jq: {}\n"),
         "run: [fixture, issue, show, \"{issue}\"",
         "run: [other, issue, show, \"{issue}\"",
     );

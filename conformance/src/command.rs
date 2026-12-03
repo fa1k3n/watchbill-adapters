@@ -9,6 +9,9 @@
 //! the package's adapters, and a name with `/` is refused among them; a file given by hand may have
 //! any name in its form.
 //! The recordings are those of `--recordings`, or of `conformance/recordings/` under `cwd`.
+//! After the kinds, each tool with a `signed_in` has two lines of it, `ok <file> <tool> signed_in signed_in`
+//! and `ok <file> <tool> signed_in not_signed_in`. A tool the recording has calls of that has no
+//! `sign_in` gives `FAILED <file> <tool> sign_in check: <what is wrong>`.
 //! A case the recording of the tool lists in `cannot:` is not run: its line is
 //! `skipped <file> <kind> <operation> <case>: <reason>`, it is not a failure, and the last line
 //! counts the cases skipped, like `skipped 14 cases`, where there were any.
@@ -127,6 +130,26 @@ fn run_file(file: &str, cwd: &Path, recordings: &Recordings, of_package: bool) -
                 continue;
             }
             match suite::run_case(&adapter, recordings, &case) {
+                Ok(()) => lines.push(format!("ok {}", head)),
+                Err(what) => {
+                    passed = false;
+                    lines.push(format!("FAILED {}: {}", head, what));
+                }
+            }
+        }
+    }
+    // The `signed_in` of each tool, after the kinds, tool by tool in the order of the file.
+    for tool in &adapter.tools {
+        if let Some(what) = suite::sign_in_check(recordings, tool) {
+            passed = false;
+            lines.push(format!("FAILED {} {} sign_in check: {}", file, tool.name, what));
+        }
+        if tool.signed_in.is_none() {
+            continue;
+        }
+        for (name, _) in suite::SIGNED_IN_CASES {
+            let head = format!("{} {} {} {}", file, tool.name, suite::SIGNED_IN, name);
+            match suite::run_signed_in_case(&adapter, recordings, tool, name) {
                 Ok(()) => lines.push(format!("ok {}", head)),
                 Err(what) => {
                     passed = false;

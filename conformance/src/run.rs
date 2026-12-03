@@ -11,7 +11,7 @@ use std::fmt;
 use std::io::{Read, Write};
 use std::process::{Command, Stdio};
 
-use crate::adapter::{Adapter, ErrorEntry};
+use crate::adapter::{Adapter, ErrorEntry, Operation};
 use crate::interface::ErrorWord;
 use crate::recording::Recordings;
 
@@ -223,6 +223,11 @@ pub fn word_of_failure(adapter: &Adapter, operation: &str, exit: i64, stderr: &s
         .operation(operation)
         .map(|operation| operation.errors.as_slice())
         .unwrap_or_default();
+    word_of_failure_in(adapter, own, exit, stderr)
+}
+
+/// Like `word_of_failure`, for an operation whose own `errors` are `own`.
+fn word_of_failure_in(adapter: &Adapter, own: &[ErrorEntry], exit: i64, stderr: &str) -> Outcome {
     let word = own
         .iter()
         .chain(adapter.errors.iter())
@@ -252,6 +257,19 @@ pub fn run_operation(
         });
     };
     let stdin = if the_operation.stdin.is_some() { stdin } else { "" };
+    run_lists(adapter, the_operation, given, stdin, None, recordings)
+}
+
+/// Runs the lists of `the_operation`, which is an operation of the file or the `signed_in` of a tool,
+/// for the case `case` where there is one: a call recorded for another case does not answer it.
+pub fn run_lists(
+    adapter: &Adapter,
+    the_operation: &Operation,
+    given: &[(&str, &str)],
+    stdin: &str,
+    case: Option<&str>,
+    recordings: &Recordings,
+) -> Result<Outcome, Fault> {
     let mut joined = String::new();
     for list in &the_operation.run {
         let tool = list.first().map(String::as_str).unwrap_or_default();
@@ -270,14 +288,19 @@ pub fn run_operation(
             .iter()
             .map(|word| fill(word, &values))
             .collect::<Result<Vec<String>, Fault>>()?;
-        let Some(call) = recording.answer(&argv, stdin) else {
+        let Some(call) = recording.answer_for(&argv, stdin, case) else {
             return Err(Fault::NotRecorded {
                 argv,
                 stdin: stdin.to_string(),
             });
         };
         if call.exit != 0 {
-            return Ok(word_of_failure(adapter, operation, call.exit, &call.stderr));
+            return Ok(word_of_failure_in(
+                adapter,
+                &the_operation.errors,
+                call.exit,
+                &call.stderr,
+            ));
         }
         joined.push_str(&call.stdout);
     }

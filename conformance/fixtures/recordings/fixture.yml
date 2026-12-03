@@ -65,6 +65,9 @@ cases:
     unreachable: {change: "5"}
     rate_limited: {change: "6"}
     refused: {change: "7"}
+  signed_in:
+    signed_in: {}
+    not_signed_in: {}
 
 calls:
   # tracker issue_text
@@ -344,3 +347,16 @@ calls:
     exit: 1
     stdout: ""
     stderr: "fixture: the server said no\n"
+  # tool fixture signed_in: the same words, answered by the case
+  - argv: [fixture, auth, status, --project, example/project]
+    case: signed_in
+    stdin: ""
+    exit: 0
+    stdout: "Signed in to fixture.example as someone.\n"
+    stderr: ""
+  - argv: [fixture, auth, status, --project, example/project]
+    case: not_signed_in
+    stdin: ""
+    exit: 2
+    stdout: ""
+    stderr: "fixture: not signed in to fixture.example; run fixture login\n"

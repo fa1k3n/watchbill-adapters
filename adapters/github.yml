@@ -6,7 +6,15 @@ implements:
   interface: "1.0"
   kinds: [tracker, change, ci]
 
-tools: [gh, jq]
+tools:
+  gh:
+    sign_in: gh auth login
+    signed_in:
+      run: [gh, auth, status]
+      errors:
+        - exit: 1
+          word: not_signed_in
+  jq: {}
 values:
   repository: owner/name
 

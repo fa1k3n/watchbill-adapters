@@ -9,10 +9,15 @@
 # The copy is signed in for most calls, and holds no sign-in for the case not_signed_in.
 # Where `glab` broke a line of a message inside the path, the break is gone with the path.
 # The profile name that `glab` may print after the login is left out; it printed none.
+# The login that `glab auth status` prints after `as` is replaced by `example`.
+# The folder of the copy of the configuration, in the output of `glab auth status`, is written `/tmp/glab-config` too.
+# The case signed_in is run with the copy, signed in, and the case not_signed_in with an empty configuration and no token.
+# The two calls of `glab auth status` have the same words, so each names its case.
 # No other edit was made.
 # The case not_signed_in is run with a token that gitlab.com does not accept, and an empty configuration.
 # `glab` with no token at all is answered not found for a private project, as for one that does not exist.
 values:
+  host: gitlab.com
   repository: example/trial
 
 cases:
@@ -62,6 +67,9 @@ cases:
     not_signed_in: {change: "998"}
     unreachable: {change: "997"}
     refused: {change: "1", values: {repository: not-a-repository}}
+  signed_in:
+    signed_in: {}
+    not_signed_in: {}
 
 # The cases the tool cannot give, each with the reason. They are skipped, not failed.
 cannot:
@@ -333,3 +341,15 @@ calls:
     exit: 0
     stdout: "https://gitlab.com/example/trial/-/merge_requests/6\n"
     stderr: "\nCreating draft merge request for rec-draft into main in example/trial\n\n"
+  - argv: ["glab", "auth", "status", "--hostname", "gitlab.com"]
+    case: signed_in
+    stdin: ""
+    exit: 0
+    stdout: ""
+    stderr: "gitlab.com\n  \u2713 Logged in to gitlab.com as example (/tmp/glab-config/config.yml)\n  \u2713 Git operations for gitlab.com configured to use https protocol.\n  \u2713 API calls for gitlab.com are made over https protocol.\n  \u2713 REST API Endpoint: https://gitlab.com/api/v4/\n  \u2713 GraphQL Endpoint: https://gitlab.com/api/graphql/\n  \u2713 Token found in configuration file (plaintext): **************************\n  ! To store this token more securely, run glab auth login --hostname gitlab.com to move it into the operating system keyring.\n"
+  - argv: ["glab", "auth", "status", "--hostname", "gitlab.com"]
+    case: not_signed_in
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "gitlab.com\n  x gitlab.com: API call failed: GET https://gitlab.com/api/v4/user: 401 {message: 401 Unauthorized}\n  \u2713 Git operations for gitlab.com configured to use ssh protocol.\n  \u2713 API calls for gitlab.com are made over https protocol.\n  \u2713 REST API Endpoint: https://gitlab.com/api/v4/\n  \u2713 GraphQL Endpoint: https://gitlab.com/api/graphql/\n  ! No token found (checked config file, keyring, and environment variables).\n          \n   ERROR  \n          \n                                                                                                                      \n  x could not authenticate to one or more of the configured GitLab instances.                                         \n\n"

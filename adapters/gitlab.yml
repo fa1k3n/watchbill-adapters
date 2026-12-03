@@ -2,13 +2,24 @@
 # The recorded answers of `glab` (conformance/recordings/glab.yml) were run against it.
 # A GitLab of one's own is written in the value `repository`: `HOST/GROUP/NAME`.
 # That is how `glab` reads a repository on another host. It is untried here: only gitlab.com is recorded.
+# The value `host` must then name the same host.
 name: gitlab
 implements:
   interface: "1.0"
   kinds: [tracker, change, ci]
 
-tools: [glab, jq]
+tools:
+  glab:
+    sign_in: glab auth login
+    signed_in:
+      run: [glab, auth, status, --hostname, "{host}"]
+      errors:
+        - exit: 1
+          word: not_signed_in
+  jq: {}
+# `host` is a value because `glab auth status` needs a `--hostname` to look at one host, and `wb` gives an operation no host.
 values:
+  host: gitlab.com
   repository: group/name
 
 # `glab` words a failure in its standard error, with the status of GitLab in it.

@@ -5,7 +5,15 @@ implements:
   interface: "1.0"
   kinds: [tracker, change]
 
-tools: [fixture, jq]
+tools:
+  fixture:
+    sign_in: fixture login
+    signed_in:
+      run: [fixture, auth, status, --project, "{project}"]
+      errors:
+        - exit: 2
+          word: not_signed_in
+  jq: {}
 values:
   project: owner/name
 

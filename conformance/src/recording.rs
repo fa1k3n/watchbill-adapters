@@ -11,6 +11,10 @@
 //! and `values` of the case's own, which win over the file's. A recording of a tool that no
 //! operation starts with may leave `cases` out. A case it leaves out fails when it is run.
 //!
+//! A call may name the case it answers, for the cases of `signed_in` alone (`case: signed_in` or
+//! `case: not_signed_in`), where the same words are run for both and are answered otherwise: it then
+//! answers that case alone. Any other name is refused. A call with no `case` answers every case.
+//!
 //! Last, `cannot`: for an operation, the cases of the six error words the tool cannot give, each
 //! with its reason. Such a case is skipped when it is run. It is not in `cases`.
 
@@ -63,6 +67,8 @@ pub struct Recording {
     /// The cases the tool cannot give, from `cannot:`.
     pub cannot: Vec<Cannot>,
     pub calls: Vec<Call>,
+    /// The case each call answers, where it names one, in the order of `calls`.
+    pub call_cases: Vec<Option<String>>,
 }
 
 impl Recording {
@@ -81,9 +87,22 @@ impl Recording {
             .map(|cannot| cannot.reason.as_str())
     }
 
-    /// The call run with exactly these words and this standard input, where it was recorded.
+    /// The call run with exactly these words and this standard input, where it was recorded for no
+    /// case in particular.
     pub fn answer(&self, argv: &[String], stdin: &str) -> Option<&Call> {
-        self.calls.iter().find(|call| call.argv == argv && call.stdin == stdin)
+        self.answer_for(argv, stdin, None)
+    }
+
+    /// The call run with exactly these words and this standard input, where it was recorded: one that
+    /// names no case, or one that names `case`.
+    pub fn answer_for(&self, argv: &[String], stdin: &str, case: Option<&str>) -> Option<&Call> {
+        self.calls
+            .iter()
+            .zip(&self.call_cases)
+            .find(|(call, named)| {
+                call.argv == argv && call.stdin == stdin && named.as_deref().is_none_or(|named| Some(named) == case)
+            })
+            .map(|(call, _)| call)
     }
 }
 
@@ -102,10 +121,11 @@ fn keys(node: &Node, allowed: &[&str], needed: &[&str]) -> Result<(), String> {
     Ok(())
 }
 
-fn read_call(node: &Node) -> Result<Call, String> {
+/// Reads one call, and the case it names, where it names one.
+fn read_call(node: &Node) -> Result<(Call, Option<String>), String> {
     keys(
         node,
-        &["argv", "stdin", "exit", "stdout", "stderr"],
+        &["argv", "case", "stdin", "exit", "stdout", "stderr"],
         &["argv", "stdin", "exit", "stdout", "stderr"],
     )?;
     let field = |key: &str| {
@@ -120,12 +140,85 @@ fn read_call(node: &Node) -> Result<Call, String> {
     if argv.is_empty() {
         return Err(format!("line {}: `argv` is empty", node.line));
     }
-    Ok(Call {
+    let case = node
+        .get("case")
+        .map(|case| {
+            let name = case
+                .text()
+                .map_err(|reason| format!("the call `{}`: `case`: {}", argv.join(" "), reason))?;
+            if !suite::SIGNED_IN_CASES.iter().any(|known| known.0 == name) {
+                let names: Vec<&str> = suite::SIGNED_IN_CASES.iter().map(|known| known.0).collect();
+                return Err(format!(
+                    "line {}: the call `{}`: `case: {}` is not a case of {} ({})",
+                    case.line,
+                    argv.join(" "),
+                    name,
+                    suite::SIGNED_IN,
+                    names.join(", ")
+                ));
+            }
+            Ok(name.to_string())
+        })
+        .transpose()?;
+    let call = Call {
         argv,
         stdin: field("stdin")?.text()?.to_string(),
         exit: field("exit")?.whole()?,
         stdout: field("stdout")?.text()?.to_string(),
         stderr: field("stderr")?.text()?.to_string(),
+    };
+    Ok((call, case))
+}
+
+/// The `values` of a case's own, each of which the recording's `values` has.
+fn read_own_values(what: &str, node: &Node, values: &[(String, String)]) -> Result<Vec<(String, String)>, String> {
+    match node.get("values") {
+        None => Ok(Vec::new()),
+        Some(own) => own
+            .table()
+            .map_err(|reason| format!("{}: `values`: {}", what, reason))?
+            .iter()
+            .map(|(name, value)| {
+                if !values.iter().any(|(known, _)| known == name) {
+                    return Err(format!(
+                        "line {}: {}: the value `{}` is not one of the recording's `values`",
+                        value.line, what, name
+                    ));
+                }
+                value
+                    .text()
+                    .map(|text| (name.clone(), text.to_string()))
+                    .map_err(|reason| format!("{}: the value `{}`: {}", what, name, reason))
+            })
+            .collect(),
+    }
+}
+
+/// Reads one case of `signed_in`: nothing is given, but the case's own `values`.
+fn read_signed_in_case(name: &str, node: &Node, values: &[(String, String)]) -> Result<Input, String> {
+    let what = format!("the case {} {}", suite::SIGNED_IN, name);
+    if !suite::SIGNED_IN_CASES.iter().any(|case| case.0 == name) {
+        let names: Vec<&str> = suite::SIGNED_IN_CASES.iter().map(|case| case.0).collect();
+        return Err(format!(
+            "line {}: `cases` names {}, which is not a case of the suites ({})",
+            node.line,
+            what,
+            names.join(", ")
+        ));
+    }
+    let entries = node.table().map_err(|reason| format!("{}: {}", what, reason))?;
+    if let Some((key, value)) = entries.iter().find(|(key, _)| key != "values") {
+        return Err(format!(
+            "line {}: {}: the key `{}` is not one of the case; it has values",
+            value.line, what, key
+        ));
+    }
+    Ok(Input {
+        operation: suite::SIGNED_IN.to_string(),
+        case: name.to_string(),
+        value: String::new(),
+        answer: None,
+        values: read_own_values(&what, node, values)?,
     })
 }
 
@@ -195,26 +288,7 @@ fn read_case(operation: &str, name: &str, node: &Node, values: &[(String, String
             Some(answer)
         }
     };
-    let own = match node.get("values") {
-        None => Vec::new(),
-        Some(own) => own
-            .table()
-            .map_err(|reason| format!("{}: `values`: {}", what, reason))?
-            .iter()
-            .map(|(name, value)| {
-                if !values.iter().any(|(known, _)| known == name) {
-                    return Err(format!(
-                        "line {}: {}: the value `{}` is not one of the recording's `values`",
-                        value.line, what, name
-                    ));
-                }
-                value
-                    .text()
-                    .map(|text| (name.clone(), text.to_string()))
-                    .map_err(|reason| format!("{}: the value `{}`: {}", what, name, reason))
-            })
-            .collect::<Result<_, String>>()?,
-    };
+    let own = read_own_values(&what, node, values)?;
     Ok(Input {
         operation: operation.to_string(),
         case: name.to_string(),
@@ -228,6 +302,15 @@ fn read_case(operation: &str, name: &str, node: &Node, values: &[(String, String
 fn read_cases(node: &Node, values: &[(String, String)]) -> Result<Vec<Input>, String> {
     let mut all = Vec::new();
     for (operation, cases) in node.table().map_err(|reason| format!("`cases`: {}", reason))? {
+        if operation == suite::SIGNED_IN {
+            let entries = cases
+                .table()
+                .map_err(|reason| format!("`cases` {}: {}", operation, reason))?;
+            for (name, entry) in entries {
+                all.push(read_signed_in_case(name, entry, values)?);
+            }
+            continue;
+        }
         if interface::kind_of(operation).is_none() {
             return Err(format!(
                 "line {}: `cases` names {}, which is not an operation of interface {}",
@@ -325,19 +408,27 @@ fn read(top: &Node, tool: String) -> Result<Recording, String> {
         Some(cannot) => read_cannot(cannot, &cases)?,
     };
     let mut calls: Vec<Call> = Vec::new();
+    let mut call_cases: Vec<Option<String>> = Vec::new();
     for node in top.get("calls").map(Node::list).transpose()?.unwrap_or_default() {
-        let call = read_call(node)?;
-        if calls
-            .iter()
-            .any(|other| other.argv == call.argv && other.stdin == call.stdin)
-        {
+        let (call, case) = read_call(node)?;
+        // The same words are twice only for two cases, each named: a call with no case answers them all.
+        if calls.iter().zip(&call_cases).any(|(other, named)| {
+            other.argv == call.argv
+                && other.stdin == call.stdin
+                && (named.is_none() || case.is_none() || *named == case)
+        }) {
             return Err(format!(
-                "line {}: the call `{}` is recorded twice with the same standard input",
+                "line {}: the call `{}` is recorded twice with the same standard input{}",
                 node.line,
-                call.argv.join(" ")
+                call.argv.join(" "),
+                match &case {
+                    Some(case) => format!(" and for the case {}, or once for every case", case),
+                    None => ", or for one case and for every case".to_string(),
+                }
             ));
         }
         calls.push(call);
+        call_cases.push(case);
     }
     Ok(Recording {
         tool,
@@ -345,6 +436,7 @@ fn read(top: &Node, tool: String) -> Result<Recording, String> {
         cases,
         cannot,
         calls,
+        call_cases,
     })
 }
 
