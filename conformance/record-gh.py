@@ -34,6 +34,7 @@ def run(case, folder):
             "stdout": shown(done.stdout.decode()), "stderr": shown(done.stderr.decode())}
 
 
+VERSION = subprocess.run(["gh", "--version"], capture_output=True, text=True, check=True).stdout.splitlines()[0]
 calls = [run("signed_in", config), run("not_signed_in", signedout)]
 assert calls[0]["exit"] == 0 and calls[1]["exit"] != 0, calls
 
@@ -49,6 +50,7 @@ head = [
     "# That is the second edit to what `gh` printed.",
     "# The case signed_in of `gh auth status` is run with the copy, signed in, and the case not_signed_in with an empty configuration and no token.",
     "# The two calls of `gh auth status` have the same words, so each names its case.",
+    "# The calls of `gh auth status` were recorded with `%s`, which may differ from the version above." % VERSION,
 ]
 cases = ["  signed_in:", "    signed_in: {}", "    not_signed_in: {}"]
 for a, b in (

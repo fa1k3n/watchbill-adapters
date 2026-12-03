@@ -89,8 +89,12 @@ def env_of(mode):
     env["GLAB_CONFIG_DIR"] = config
     env["GLAB_CHECK_UPDATE"] = "false"
     if mode == "nosignin":
-        # Signed out for `glab auth status`: an empty configuration and no token at all.
-        env["GLAB_CONFIG_DIR"] = signedout
+        # Signed out for `glab auth status`: an empty configuration folder of its own, and no token at all.
+        # It is not the folder of the calls before, which `glab` may have written to.
+        empty = tempfile.mkdtemp(prefix="glab-config-")
+        REPLACE.append((empty, "/tmp/glab-config"))
+        atexit.register(shutil.rmtree, empty, True)
+        env["GLAB_CONFIG_DIR"] = empty
     if mode == "signedout":
         # A token gitlab.com does not accept, and a configuration without a sign-in.
         env["GLAB_CONFIG_DIR"] = signedout
@@ -144,7 +148,7 @@ if ONLY:
     signed_in_calls()
     text = open(OUT).read()
     assert "signed_in:" not in text.replace("not_signed_in:", ""), "the recording has the cases of signed_in already"
-    for a, b in (("# No other edit was made.\n", "\n".join(SIGNED_IN_HEAD) + "\n# No other edit was made.\n"),
+    for a, b in (("# No other edit was made.\n", "\n".join(SIGNED_IN_HEAD + ["# The calls of `glab auth status` were recorded with `glab %s`, which may differ from the version above." % VERSION]) + "\n# No other edit was made.\n"),
                  ("  repository: ", "  host: %s\n  repository: " % HOST),
                  ("\n\n# The cases the tool cannot give", "\n" + "\n".join(SIGNED_IN_CASES) + "\n\n# The cases the tool cannot give")):
         assert text.count(a) == 1, a

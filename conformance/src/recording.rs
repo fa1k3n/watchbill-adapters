@@ -11,8 +11,9 @@
 //! and `values` of the case's own, which win over the file's. A recording of a tool that no
 //! operation starts with may leave `cases` out. A case it leaves out fails when it is run.
 //!
-//! A call may name the case it answers (`case: signed_in`), where the same words are run for two cases
-//! and are answered otherwise: it then answers that case alone. A call with no `case` answers every case.
+//! A call may name the case it answers, for the cases of `signed_in` alone (`case: signed_in` or
+//! `case: not_signed_in`), where the same words are run for both and are answered otherwise: it then
+//! answers that case alone. Any other name is refused. A call with no `case` answers every case.
 //!
 //! Last, `cannot`: for an operation, the cases of the six error words the tool cannot give, each
 //! with its reason. Such a case is skipped when it is run. It is not in `cases`.
@@ -142,9 +143,21 @@ fn read_call(node: &Node) -> Result<(Call, Option<String>), String> {
     let case = node
         .get("case")
         .map(|case| {
-            case.text()
-                .map(str::to_string)
-                .map_err(|reason| format!("the call `{}`: `case`: {}", argv.join(" "), reason))
+            let name = case
+                .text()
+                .map_err(|reason| format!("the call `{}`: `case`: {}", argv.join(" "), reason))?;
+            if !suite::SIGNED_IN_CASES.iter().any(|known| known.0 == name) {
+                let names: Vec<&str> = suite::SIGNED_IN_CASES.iter().map(|known| known.0).collect();
+                return Err(format!(
+                    "line {}: the call `{}`: `case: {}` is not a case of {} ({})",
+                    case.line,
+                    argv.join(" "),
+                    name,
+                    suite::SIGNED_IN,
+                    names.join(", ")
+                ));
+            }
+            Ok(name.to_string())
         })
         .transpose()?;
     let call = Call {

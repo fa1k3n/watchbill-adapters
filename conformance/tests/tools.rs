@@ -166,6 +166,12 @@ fn test_signed_in_is_held_to_the_form_of_an_operation() {
     let table = TOOLS.replace("\"{project}\"", "\"{nowhere}\"");
     let message = refused(&with_tools(&table));
     assert!(message.contains("nowhere"), "{}", message);
+    // `wb` gives `signed_in` no placeholder of any operation.
+    for given in ["issue", "change", "branch"] {
+        let table = TOOLS.replace("\"{project}\"", &format!("\"{{{}}}\"", given));
+        let message = refused(&with_tools(&table));
+        assert!(message.contains(given), "{}: {}", given, message);
+    }
     let table = TOOLS.replace("          word: not_signed_in", "          word: signed_out");
     let message = refused(&with_tools(&table));
     assert!(message.contains("signed_out"), "{}", message);

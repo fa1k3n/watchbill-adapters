@@ -1,6 +1,7 @@
 # The adapter of `glab`, the GitLab CLI.
 # The recorded answers of `glab` (conformance/recordings/glab.yml) were run against it.
 # A GitLab of one's own is written in the value `repository`: `HOST/GROUP/NAME`.
+# The value `host` must then name the same host.
 # That is how `glab` reads a repository on another host. It is untried here: only gitlab.com is recorded.
 name: gitlab
 implements:
@@ -16,7 +17,7 @@ tools:
         - exit: 1
           word: not_signed_in
   jq: {}
-# `host` is a value because `glab auth status` asks which host to look at, and `wb` gives an operation no host.
+# `host` is a value because `glab auth status` needs a `--hostname` to look at one host, and `wb` gives an operation no host.
 values:
   host: gitlab.com
   repository: group/name

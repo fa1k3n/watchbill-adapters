@@ -76,3 +76,14 @@ fn test_the_same_words_recorded_for_two_cases_are_not_recorded_twice() {
     assert!(message.contains("fixture auth status"), "{}", message);
     refused(&format!("calls:\n{}{}", first, call));
 }
+
+#[test]
+fn test_a_call_naming_a_case_that_is_not_one_of_signed_in_is_refused_naming_line_and_name() {
+    for name in ["not-signed-in", "good", "signed_out"] {
+        let text = with(ONE_CALL, "    exit: 0\n", &format!("    exit: 0\n    case: {}\n", name));
+        let message = refused(&text);
+        assert!(message.contains(name), "{}: {}", name, message);
+        assert!(message.contains("line 7"), "{}: {}", name, message);
+        assert!(message.contains("signed_in"), "{}: {}", name, message);
+    }
+}
