@@ -1,12 +1,13 @@
-//! The two cases of `signed_in` that the suite has for each tool that has one, and the check that
+//! The three cases of `signed_in` that the suite has for each tool that has one, and the check that
 //! each tool of an adapter that a recording records calls of has `sign_in`. Run through the command.
 //!
 //! A line of these cases names the tool where a line of a kind names the kind:
-//! `ok <file> <tool> signed_in signed_in`, and `ok <file> <tool> signed_in not_signed_in`.
+//! `ok <file> <tool> signed_in signed_in`, `ok <file> <tool> signed_in not_signed_in`, and
+//! `ok <file> <tool> signed_in unreachable`.
 //! They come after the cases of the kinds, tool by tool in the order of the table.
 //! A failed check of `sign_in` is `FAILED <file> <tool> sign_in check: <what is wrong>`.
 //! A call of a recording may carry `case:`, and then answers that case alone, as the same words are
-//! run signed in and signed out.
+//! run signed in, signed out and with a host that cannot be reached.
 
 mod common;
 
@@ -15,6 +16,7 @@ use common::{conform, conform_fixture, crate_folder, fixture_recording, good_ada
 const FILE: &str = "adapters/fixture.yml";
 const SIGNED_IN: &str = "ok adapters/fixture.yml fixture signed_in signed_in";
 const NOT_SIGNED_IN: &str = "ok adapters/fixture.yml fixture signed_in not_signed_in";
+const UNREACHABLE: &str = "ok adapters/fixture.yml fixture signed_in unreachable";
 const CALL_SIGNED_IN: &str = "  - argv: [fixture, auth, status, --project, example/project]
     case: signed_in
     stdin: \"\"
@@ -26,11 +28,15 @@ const TOOLS: &str = "tools:
     signed_in:
       run: [fixture, auth, status, --project, \"{project}\"]
       errors:
+        - output: \"cannot connect\"
+          word: unreachable
         - exit: 2
           word: not_signed_in
   jq: {}
 ";
-const OWN_ERRORS: &str = "      errors:\n        - exit: 2\n          word: not_signed_in\n";
+const OWN_ERRORS: &str =
+    "      errors:\n        - output: \"cannot connect\"\n          word: unreachable\n        - exit: 2\n          word: not_signed_in\n";
+const UNREACHABLE_ENTRY: &str = "        - output: \"cannot connect\"\n          word: unreachable\n";
 
 /// A folder with the adapter `adapter` and the recording `recording`, and `conform` run on it.
 fn run(adapter: &str, recording: &str) -> (common::Ran, Folder) {
@@ -46,18 +52,18 @@ fn failed(ran: &common::Ran) -> Vec<&String> {
 }
 
 #[test]
-fn test_the_two_cases_of_signed_in_come_after_those_of_the_kinds_and_pass() {
+fn test_the_three_cases_of_signed_in_come_after_those_of_the_kinds_and_pass() {
     let ran = conform_fixture("good.yml");
     assert_eq!(ran.status, 0, "{}", ran.errors);
     let n = ran.lines.len();
-    assert_eq!(n, 55);
+    assert_eq!(n, 56);
     assert_eq!(
-        ran.lines[n - 2],
-        "ok fixtures/adapters/good.yml fixture signed_in signed_in"
-    );
-    assert_eq!(
-        ran.lines[n - 1],
-        "ok fixtures/adapters/good.yml fixture signed_in not_signed_in"
+        ran.lines[n - 3..],
+        [
+            "ok fixtures/adapters/good.yml fixture signed_in signed_in",
+            "ok fixtures/adapters/good.yml fixture signed_in not_signed_in",
+            "ok fixtures/adapters/good.yml fixture signed_in unreachable",
+        ]
     );
 }
 
@@ -125,6 +131,43 @@ fn test_not_signed_in_expects_that_error_word() {
 }
 
 #[test]
+fn test_an_unreachable_host_read_as_signed_out_fails_its_case() {
+    // The tool exits alike signed out and unreached: an exit status alone cannot tell the two apart.
+    let adapter = with(&good_adapter(), UNREACHABLE_ENTRY, "");
+    let (ran, _folder) = run(&adapter, &fixture_recording());
+    assert_eq!(ran.status, 1, "{:?} {}", ran.lines, ran.errors);
+    let failed = failed(&ran);
+    assert_eq!(failed.len(), 1, "{:?}", failed);
+    assert!(
+        failed[0].starts_with(&format!("FAILED {} fixture signed_in unreachable: ", FILE)),
+        "{}",
+        failed[0]
+    );
+    assert!(
+        failed[0].contains("not_signed_in") && failed[0].contains("wb expects the error word unreachable"),
+        "{}",
+        failed[0]
+    );
+    assert!(ran.lines.contains(&SIGNED_IN.to_string()), "{:?}", ran.lines);
+    assert!(ran.lines.contains(&NOT_SIGNED_IN.to_string()), "{:?}", ran.lines);
+}
+
+#[test]
+fn test_unreachable_does_not_pass_on_success() {
+    let recording = with(
+        &fixture_recording(),
+        "    case: unreachable\n    stdin: \"\"\n    exit: 2\n",
+        "    case: unreachable\n    stdin: \"\"\n    exit: 0\n",
+    );
+    let (ran, _folder) = run(&good_adapter(), &recording);
+    assert_eq!(ran.status, 1, "{:?} {}", ran.lines, ran.errors);
+    let failed = failed(&ran);
+    assert_eq!(failed.len(), 1, "{:?}", failed);
+    assert!(failed[0].contains("signed_in unreachable: "), "{}", failed[0]);
+    assert!(failed[0].contains("success"), "{}", failed[0]);
+}
+
+#[test]
 fn test_the_tools_own_errors_are_tried_before_the_files() {
     // Exit 2 is mapped by the tool's own `errors` only: the file maps 4, and otherwise `refused`.
     let adapter = with(&good_adapter(), OWN_ERRORS, "");
@@ -136,17 +179,19 @@ fn test_the_tools_own_errors_are_tried_before_the_files() {
         "{}",
         failed[0]
     );
+    // The file's own entry for these words answers the unreachable case.
+    assert!(ran.lines.contains(&UNREACHABLE.to_string()), "{:?}", ran.lines);
 }
 
 #[test]
 fn test_a_case_of_signed_in_is_answered_by_the_call_recorded_for_it() {
-    // The same words are recorded twice, once for each case, and the answers differ.
+    // The same words are recorded three times, once for each case, and the answers differ.
     let recording = fixture_recording();
     assert_eq!(
         recording
             .matches("argv: [fixture, auth, status, --project, example/project]")
             .count(),
-        2
+        3
     );
     let ran = conform(
         &crate_folder(),
@@ -156,16 +201,16 @@ fn test_a_case_of_signed_in_is_answered_by_the_call_recorded_for_it() {
 }
 
 #[test]
-fn test_a_recording_without_the_cases_of_signed_in_fails_both() {
+fn test_a_recording_without_the_cases_of_signed_in_fails_all_three() {
     let recording = with(
         &fixture_recording(),
-        "  signed_in:\n    signed_in: {}\n    not_signed_in: {}\n",
+        "  signed_in:\n    signed_in: {}\n    not_signed_in: {}\n    unreachable: {}\n",
         "",
     );
     let (ran, _folder) = run(&good_adapter(), &recording);
     assert_eq!(ran.status, 1, "{}", ran.errors);
     let failed = failed(&ran);
-    assert_eq!(failed.len(), 2, "{:?}", failed);
+    assert_eq!(failed.len(), 3, "{:?}", failed);
     assert!(
         failed[0].starts_with(&format!("FAILED {} fixture signed_in signed_in: ", FILE)),
         "{}",
@@ -175,6 +220,11 @@ fn test_a_recording_without_the_cases_of_signed_in_fails_both() {
         failed[1].starts_with(&format!("FAILED {} fixture signed_in not_signed_in: ", FILE)),
         "{}",
         failed[1]
+    );
+    assert!(
+        failed[2].starts_with(&format!("FAILED {} fixture signed_in unreachable: ", FILE)),
+        "{}",
+        failed[2]
     );
     assert!(failed[0].contains("names no input"), "{}", failed[0]);
 }
@@ -238,7 +288,7 @@ fn test_a_tool_with_no_recorded_call_and_no_signed_in_needs_no_sign_in() {
     let adapter = with(&good_adapter(), "  jq: {}\n", "  other: {}\n  jq: {}\n");
     let (ran, _folder) = run(&adapter, &fixture_recording());
     assert_eq!(ran.status, 0, "{:?} {}", ran.lines, ran.errors);
-    assert_eq!(ran.lines.len(), 55, "{:?}", ran.lines);
+    assert_eq!(ran.lines.len(), 56, "{:?}", ran.lines);
 }
 
 #[test]
@@ -251,7 +301,7 @@ fn test_a_tool_with_signed_in_and_no_recording_fails_its_cases() {
     let (ran, _folder) = run(&adapter, &fixture_recording());
     assert_eq!(ran.status, 1, "{}", ran.errors);
     let failed = failed(&ran);
-    assert_eq!(failed.len(), 2, "{:?}", failed);
+    assert_eq!(failed.len(), 3, "{:?}", failed);
     assert!(
         failed[0].starts_with(&format!("FAILED {} other signed_in signed_in: ", FILE)),
         "{}",
@@ -292,7 +342,7 @@ fn test_signed_in_without_sign_in_is_refused_through_conform() {
 
 #[test]
 fn test_the_cases_of_signed_in_are_not_skipped_and_not_counted() {
-    // `cannot:` holds error words of the operations of the kinds. These two are always run.
+    // `cannot:` holds error words of the operations of the kinds. These three are always run.
     let ran = conform(
         &crate_folder(),
         &[
@@ -303,8 +353,27 @@ fn test_the_cases_of_signed_in_are_not_skipped_and_not_counted() {
     );
     assert_eq!(ran.status, 0, "{:?} {}", ran.lines, ran.errors);
     assert_eq!(ran.lines.last().map(String::as_str), Some("skipped 14 cases"));
-    for case in ["signed_in", "not_signed_in"] {
+    for case in ["signed_in", "not_signed_in", "unreachable"] {
         let line = format!("ok fixtures/adapters/good.yml fixture signed_in {}", case);
         assert!(ran.lines.contains(&line), "{:?}", ran.lines);
     }
+}
+
+#[test]
+fn test_the_adapters_of_the_package_pass_the_three_cases_of_signed_in() {
+    let checkout = crate_folder().join("..");
+    let ran = conform(&checkout, &[]);
+    for (file, tool) in [("adapters/github.yml", "gh"), ("adapters/gitlab.yml", "glab")] {
+        for case in ["signed_in", "not_signed_in", "unreachable"] {
+            let line = format!("ok {} {} signed_in {}", file, tool, case);
+            assert!(
+                ran.lines.contains(&line),
+                "no line {:?}: {:?} {}",
+                line,
+                failed(&ran),
+                ran.errors
+            );
+        }
+    }
+    assert_eq!(ran.status, 0, "{:?} {}", failed(&ran), ran.errors);
 }
