@@ -9,9 +9,10 @@
 //! the package's adapters, and a name with `/` is refused among them; a file given by hand may have
 //! any name in its form.
 //! The recordings are those of `--recordings`, or of `conformance/recordings/` under `cwd`.
-//! After the kinds, each tool with a `signed_in` has two lines of it, `ok <file> <tool> signed_in signed_in`
-//! and `ok <file> <tool> signed_in not_signed_in`. A tool the recording has calls of that has no
-//! `sign_in` gives `FAILED <file> <tool> sign_in check: <what is wrong>`.
+//! After the kinds, each tool with a `signed_in` has three lines of it, `ok <file> <tool> signed_in signed_in`,
+//! `ok <file> <tool> signed_in not_signed_in` and `ok <file> <tool> signed_in unreachable`.
+//! A tool the recording has calls of that has no `sign_in` gives
+//! `FAILED <file> <tool> sign_in check: <what is wrong>`.
 //! A case the recording of the tool lists in `cannot:` is not run: its line is
 //! `skipped <file> <kind> <operation> <case>: <reason>`, it is not a failure, and the last line
 //! counts the cases skipped, like `skipped 14 cases`, where there were any.

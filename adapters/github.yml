@@ -1,5 +1,6 @@
 # The adapter of `gh`, the GitHub CLI.
-# It is the example of `docs/adapters.md` of watchbill, and what `wb init` writes today.
+# It follows the example of `docs/adapters.md` of watchbill, and what `wb init` writes today.
+# Its `signed_in` goes further than the example: it tells an unreachable host from a signed-out person.
 # The recorded answers of `gh` (conformance/recordings/gh.yml) were run against it.
 name: github
 implements:
@@ -11,7 +12,11 @@ tools:
     sign_in: gh auth login
     signed_in:
       run: [gh, auth, status]
+      # `gh auth status` exits 1 when signed out, and also when the host is not reached.
+      # Only a refused proxy is recorded as not reached.
       errors:
+        - output: "error connecting to|dial tcp|timeout"
+          word: unreachable
         - exit: 1
           word: not_signed_in
   jq: {}

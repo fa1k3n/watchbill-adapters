@@ -189,10 +189,13 @@ pub fn run_case(adapter: &Adapter, recordings: &Recordings, case: &Case) -> Resu
 /// `signed_in` in a line of `conform` and in `cases:` of a recording: it belongs to a tool, not to a kind.
 pub const SIGNED_IN: &str = "signed_in";
 
-/// The two cases of `signed_in`, for each tool that has one: the name, and the error word `wb`
+/// The three cases of `signed_in`, for each tool that has one: the name, and the error word `wb`
 /// expects, where it expects one and not success (exit status 0).
-pub const SIGNED_IN_CASES: [(&str, Option<ErrorWord>); 2] =
-    [("signed_in", None), ("not_signed_in", Some(ErrorWord::NotSignedIn))];
+pub const SIGNED_IN_CASES: [(&str, Option<ErrorWord>); 3] = [
+    ("signed_in", None),
+    ("not_signed_in", Some(ErrorWord::NotSignedIn)),
+    ("unreachable", Some(ErrorWord::Unreachable)),
+];
 
 /// What is wrong with the `sign_in` of `tool`, where something is: a tool the recording has calls of
 /// says how a person signs in to it. A tool with no recorded call and no `signed_in` needs none.

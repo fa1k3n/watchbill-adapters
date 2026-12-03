@@ -13,7 +13,11 @@ tools:
     sign_in: glab auth login
     signed_in:
       run: [glab, auth, status, --hostname, "{host}"]
+      # `glab auth status` exits 1 when signed out, and also when the host is not reached.
+      # Only a refused proxy is recorded as not reached.
       errors:
+        - output: "proxyconnect|dial tcp|connection refused|i/o timeout|no such host"
+          word: unreachable
         - exit: 1
           word: not_signed_in
   jq: {}
