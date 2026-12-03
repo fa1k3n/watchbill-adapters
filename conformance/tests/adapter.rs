@@ -378,7 +378,11 @@ fn test_an_exit_status_is_a_whole_number() {
 
 #[test]
 fn test_a_word_of_the_files_errors_is_an_error_word() {
-    let refusal = refused(&with(&good_adapter(), "word: not_signed_in", "word: logged_out"));
+    let refusal = refused(&with(
+        &good_adapter(),
+        "  - exit: 4\n    word: not_signed_in",
+        "  - exit: 4\n    word: logged_out",
+    ));
     assert!(refusal.to_string().contains("logged_out"), "{}", refusal);
     refused(&with(&good_adapter(), "otherwise: refused", "otherwise: failed"));
 }

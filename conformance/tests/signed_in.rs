@@ -51,8 +51,14 @@ fn test_the_two_cases_of_signed_in_come_after_those_of_the_kinds_and_pass() {
     assert_eq!(ran.status, 0, "{}", ran.errors);
     let n = ran.lines.len();
     assert_eq!(n, 55);
-    assert_eq!(ran.lines[n - 2], "ok fixtures/adapters/good.yml fixture signed_in signed_in");
-    assert_eq!(ran.lines[n - 1], "ok fixtures/adapters/good.yml fixture signed_in not_signed_in");
+    assert_eq!(
+        ran.lines[n - 2],
+        "ok fixtures/adapters/good.yml fixture signed_in signed_in"
+    );
+    assert_eq!(
+        ran.lines[n - 1],
+        "ok fixtures/adapters/good.yml fixture signed_in not_signed_in"
+    );
 }
 
 #[test]
@@ -289,7 +295,11 @@ fn test_the_cases_of_signed_in_are_not_skipped_and_not_counted() {
     // `cannot:` holds error words of the operations of the kinds. These two are always run.
     let ran = conform(
         &crate_folder(),
-        &["--recordings", "fixtures/cannot-recordings", "fixtures/adapters/good.yml"],
+        &[
+            "--recordings",
+            "fixtures/cannot-recordings",
+            "fixtures/adapters/good.yml",
+        ],
     );
     assert_eq!(ran.status, 0, "{:?} {}", ran.lines, ran.errors);
     assert_eq!(ran.lines.last().map(String::as_str), Some("skipped 14 cases"));
