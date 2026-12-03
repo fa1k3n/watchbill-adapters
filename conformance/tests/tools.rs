@@ -30,6 +30,8 @@ const TOOLS: &str = "tools:
     signed_in:
       run: [fixture, auth, status, --project, \"{project}\"]
       errors:
+        - output: \"cannot connect\"
+          word: unreachable
         - exit: 2
           word: not_signed_in
   jq: {}
@@ -60,11 +62,18 @@ fn test_tools_is_read_as_a_table_with_each_tool() {
     assert_eq!(signed_in.result, None);
     assert_eq!(
         signed_in.errors,
-        vec![ErrorEntry::Match {
-            exit: Some(2),
-            output: None,
-            word: "not_signed_in".to_string()
-        }]
+        vec![
+            ErrorEntry::Match {
+                exit: None,
+                output: Some("cannot connect".to_string()),
+                word: "unreachable".to_string()
+            },
+            ErrorEntry::Match {
+                exit: Some(2),
+                output: None,
+                word: "not_signed_in".to_string()
+            }
+        ]
     );
     let jq = &adapter.tools[1];
     assert_eq!((jq.sign_in.clone(), jq.signed_in.clone()), (None, None));

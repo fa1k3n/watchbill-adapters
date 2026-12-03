@@ -68,6 +68,7 @@ cases:
   signed_in:
     signed_in: {}
     not_signed_in: {}
+    unreachable: {}
 
 calls:
   # tracker issue_text
@@ -360,3 +361,9 @@ calls:
     exit: 2
     stdout: ""
     stderr: "fixture: not signed in to fixture.example; run fixture login\n"
+  - argv: [fixture, auth, status, --project, example/project]
+    case: unreachable
+    stdin: ""
+    exit: 2
+    stdout: ""
+    stderr: "fixture: cannot connect to fixture.example\n"

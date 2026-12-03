@@ -5,8 +5,11 @@
 # The profile name that `gh` prints after the login was left out. That is the first edit to what `gh` printed.
 # The folder of the copy of the configuration, which `gh auth status` prints, is written `/tmp/gh-config`.
 # That is the second edit to what `gh` printed.
-# The case signed_in of `gh auth status` is run with the copy, signed in, and the case not_signed_in with an empty configuration and no token.
-# The two calls of `gh auth status` have the same words, so each names its case.
+# Of `gh auth status`, the case signed_in is run with the copy, signed in,
+# the case not_signed_in with an empty configuration and no token,
+# and the case unreachable with the copy, signed in, and a proxy that cannot be reached.
+# The three calls of `gh auth status` have the same words, so each names its case.
+# The calls of `gh auth status` were recorded with `gh version 2.104.0 (2026-11-16)`, which may differ from the version above.
 values:
   repository: fa1k3n/watchbill-trial
 
@@ -60,6 +63,7 @@ cases:
   signed_in:
     signed_in: {}
     not_signed_in: {}
+    unreachable: {}
 
 # The cases the tool cannot give, each with the reason. They are skipped, not failed.
 cannot:
@@ -303,3 +307,9 @@ calls:
     exit: 1
     stdout: ""
     stderr: "You are not logged into any GitHub hosts. To log in, run: gh auth login\n"
+  - argv: ["gh", "auth", "status"]
+    case: unreachable
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "github.com\n  X Failed to log in to github.com account fa1k3n (/tmp/gh-config/hosts.yml)\n  - Active account: true\n  - The token in /tmp/gh-config/hosts.yml is invalid.\n  - To re-authenticate, run: gh auth refresh -h github.com\n  - To forget about this account, run: gh auth logout -h github.com -u fa1k3n\n  - Error: Get \"https://api.github.com/\": proxyconnect tcp: dial tcp 127.0.0.1:1: connect: connection refused\n"

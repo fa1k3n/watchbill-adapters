@@ -55,7 +55,7 @@ fn test_a_recording_is_read_with_each_call() {
 #[test]
 fn test_the_recording_of_the_fixture_tool_is_read() {
     let recording = load(&fixture_recording()).unwrap();
-    assert_eq!(recording.calls.len(), 56);
+    assert_eq!(recording.calls.len(), 57);
     assert!(recording.calls.iter().all(|call| call.argv[0] == "fixture"));
 }
 
@@ -180,7 +180,7 @@ fn with_cases(entries: &str) -> String {
 #[test]
 fn test_the_cases_of_a_recording_are_read() {
     let recording = load(&fixture_recording()).unwrap();
-    assert_eq!(recording.cases.len(), 55);
+    assert_eq!(recording.cases.len(), 56);
     assert_eq!(
         recording.input("issue_text", "good"),
         Some(&Input {

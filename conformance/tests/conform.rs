@@ -22,6 +22,7 @@ fn all_ok(file: &str) -> Vec<String> {
     // The cases of the tool's `signed_in`, after those of the kinds.
     lines.push(format!("ok {} fixture signed_in signed_in", file));
     lines.push(format!("ok {} fixture signed_in not_signed_in", file));
+    lines.push(format!("ok {} fixture signed_in unreachable", file));
     lines
 }
 
@@ -34,7 +35,7 @@ fn starting<'a>(lines: &'a [String], prefix: &str) -> Vec<&'a String> {
 fn test_conform_passes_the_good_adapter_on_the_three_suites() {
     let ran = conform_fixture("good.yml");
     assert_eq!(ran.lines, all_ok("fixtures/adapters/good.yml"), "{}", ran.errors);
-    assert_eq!(ran.lines.len(), 55);
+    assert_eq!(ran.lines.len(), 56);
     assert_eq!(ran.status, 0, "{}", ran.errors);
 }
 
@@ -93,7 +94,7 @@ fn test_conform_names_a_word_not_in_the_shape() {
     assert!(failed[1].contains("\"failing\""), "{}", failed[1]);
     assert!(failed[2].contains(" ci change_checks skipped: "), "{}", failed[2]);
     assert!(failed[2].contains("\"skipped\""), "{}", failed[2]);
-    assert_eq!(starting(&ran.lines, "ok ").len(), 52);
+    assert_eq!(starting(&ran.lines, "ok ").len(), 53);
 }
 
 #[test]
@@ -108,7 +109,7 @@ fn test_conform_names_a_wrong_error_word() {
         assert!(line.contains("no_access"), "{}", line);
     }
     assert!(failed[0].starts_with(&format!("FAILED {} tracker issue_text not_found: ", file)));
-    assert_eq!(starting(&ran.lines, "ok ").len(), 48);
+    assert_eq!(starting(&ran.lines, "ok ").len(), 49);
 }
 
 #[test]
@@ -126,7 +127,7 @@ fn test_conform_names_a_command_the_recording_does_not_hold() {
         failed[0]
     );
     assert!(failed.iter().all(|line| line.contains(" tracker issue_text ")));
-    assert_eq!(starting(&ran.lines, "ok ").len(), 48);
+    assert_eq!(starting(&ran.lines, "ok ").len(), 49);
 }
 
 #[test]
@@ -141,9 +142,9 @@ fn test_conform_runs_every_file_and_fails_where_one_fails() {
         ],
     );
     assert_eq!(ran.status, 1);
-    assert_eq!(ran.lines.len(), 56, "{:?}", ran.lines);
-    assert_eq!(ran.lines[..55], all_ok("fixtures/adapters/good.yml")[..]);
-    assert!(ran.lines[55].starts_with("FAILED fixtures/adapters/missing-operation.yml change draft_change load: "));
+    assert_eq!(ran.lines.len(), 57, "{:?}", ran.lines);
+    assert_eq!(ran.lines[..56], all_ok("fixtures/adapters/good.yml")[..]);
+    assert!(ran.lines[56].starts_with("FAILED fixtures/adapters/missing-operation.yml change draft_change load: "));
 }
 
 /// A checkout with `adapters/` holding the good adapter as `fixture.yml`, and the recording of

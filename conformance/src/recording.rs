@@ -11,9 +11,10 @@
 //! and `values` of the case's own, which win over the file's. A recording of a tool that no
 //! operation starts with may leave `cases` out. A case it leaves out fails when it is run.
 //!
-//! A call may name the case it answers, for the cases of `signed_in` alone (`case: signed_in` or
-//! `case: not_signed_in`), where the same words are run for both and are answered otherwise: it then
-//! answers that case alone. Any other name is refused. A call with no `case` answers every case.
+//! A call may name the case it answers, for the cases of `signed_in` alone (`case: signed_in`,
+//! `case: not_signed_in` or `case: unreachable`), where the same words are run for each and are
+//! answered otherwise: it then answers that case alone. Any other name is refused. A call with no
+//! `case` answers every case.
 //!
 //! Last, `cannot`: for an operation, the cases of the six error words the tool cannot give, each
 //! with its reason. Such a case is skipped when it is run. It is not in `cases`.
@@ -411,7 +412,8 @@ fn read(top: &Node, tool: String) -> Result<Recording, String> {
     let mut call_cases: Vec<Option<String>> = Vec::new();
     for node in top.get("calls").map(Node::list).transpose()?.unwrap_or_default() {
         let (call, case) = read_call(node)?;
-        // The same words are twice only for two cases, each named: a call with no case answers them all.
+        // The same words are recorded again only for another case, each call naming its own:
+        // a call with no case answers them all.
         if calls.iter().zip(&call_cases).any(|(other, named)| {
             other.argv == call.argv
                 && other.stdin == call.stdin
