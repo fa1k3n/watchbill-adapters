@@ -2,7 +2,11 @@
 # A script ran each call and recorded what `gh` answered.
 # The `cases:` and `cannot:` tables are written to match those calls.
 # It was recorded with `gh version 2.104.0 (2026-11-16)`.
-# The profile name that `gh` prints after the login was left out, which is the only edit to what `gh` printed.
+# The profile name that `gh` prints after the login was left out. That is the first edit to what `gh` printed.
+# The folder of the copy of the configuration, which `gh auth status` prints, is written `/tmp/gh-config`.
+# That is the second edit to what `gh` printed.
+# The case signed_in of `gh auth status` is run with the copy, signed in, and the case not_signed_in with an empty configuration and no token.
+# The two calls of `gh auth status` have the same words, so each names its case.
 values:
   repository: fa1k3n/watchbill-trial
 
@@ -53,6 +57,9 @@ cases:
     not_signed_in: {change: "998"}
     unreachable: {change: "997"}
     refused: {change: "17", values: {repository: not-a-repository}}
+  signed_in:
+    signed_in: {}
+    not_signed_in: {}
 
 # The cases the tool cannot give, each with the reason. They are skipped, not failed.
 cannot:
@@ -284,3 +291,15 @@ calls:
     exit: 1
     stdout: ""
     stderr: "expected the \"[HOST/]OWNER/REPO\" format, got \"not-a-repository\"\n"
+  - argv: ["gh", "auth", "status"]
+    case: signed_in
+    stdin: ""
+    exit: 0
+    stdout: "github.com\n  \u2713 Logged in to github.com account fa1k3n (/tmp/gh-config/hosts.yml)\n  - Active account: true\n  - Git operations protocol: ssh\n  - Token: gho_************************************\n  - Token scopes: 'gist', 'read:org', 'repo'\n"
+    stderr: ""
+  - argv: ["gh", "auth", "status"]
+    case: not_signed_in
+    stdin: ""
+    exit: 1
+    stdout: ""
+    stderr: "You are not logged into any GitHub hosts. To log in, run: gh auth login\n"

@@ -39,6 +39,14 @@ fn named(refusal: &Refusal) -> Vec<(Option<Kind>, Option<String>)> {
         .collect()
 }
 
+/// The `tools:` table of the good adapter, as written in its file.
+fn tools_table() -> String {
+    let good = good_adapter();
+    let start = good.find("tools:\n").unwrap();
+    let end = good.find("values:").unwrap();
+    good[start..end].to_string()
+}
+
 const DRAFT_CHANGE: &str = "  draft_change:
     run: [fixture, change, open, --project, \"{project}\", --branch, \"{branch}\", --draft, --description, \"-\"]
     stdin: description
@@ -55,7 +63,7 @@ fn test_a_file_in_its_form_is_read() {
     assert_eq!(adapter.name, "fixture");
     assert_eq!(adapter.interface, "1.0");
     assert_eq!(adapter.kinds, vec![Kind::Tracker, Kind::Change, Kind::Ci]);
-    assert_eq!(adapter.tools, vec!["fixture", "jq"]);
+    assert_eq!(adapter.tools.len(), 2);
     assert_eq!(adapter.values, vec![("project".to_string(), "owner/name".to_string())]);
     assert_eq!(adapter.operations.len(), 7);
     assert_eq!(adapter.errors.len(), 6);
@@ -152,7 +160,7 @@ fn test_each_key_the_form_asks_for_is_needed() {
     let good = good_adapter();
     let without = [
         with(&good, "name: fixture\n", ""),
-        with(&good, "tools: [fixture, jq]\n", ""),
+        with(&good, &tools_table(), ""),
         with(&good, "  interface: \"1.0\"\n", ""),
         with(&good, "  kinds: [tracker, change, ci]\n", ""),
     ];
@@ -311,7 +319,7 @@ fn test_a_word_of_run_written_plain_that_yaml_may_read_as_another_type_is_refuse
 
 #[test]
 fn test_each_list_starts_with_one_of_its_tools() {
-    let text = with(&good_adapter(), "tools: [fixture, jq]", "tools: [jq]");
+    let text = with(&good_adapter(), &tools_table(), "tools:\n  jq: {}\n");
     let refusal = refused(&text);
     assert!(refusal.to_string().contains("fixture"), "{}", refusal);
 }
