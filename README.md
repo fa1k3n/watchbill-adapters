@@ -66,6 +66,7 @@ A team takes jobs in as text, or uses adapters of its own ([below](#adding-an-ad
 Each release on GitHub holds the RPMs, their `SHA256SUMS`, and the public key they are signed with.
 Check them before you install.
 The key must be the one in this repository, `packaging/RPM-GPG-KEY-watchbill-adapters`: compare the fingerprint `gpg` shows with that file's, not with the release's copy alone.
+Its fingerprint is `D3C6 4483 1130 15C0 6B6F  5C7F 331D 5BA0 E9DD AE02`.
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS
