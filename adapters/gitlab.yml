@@ -7,8 +7,18 @@ implements:
   interface: "1.0"
   kinds: [tracker, change, ci]
 
-tools: [glab, jq]
+tools:
+  glab:
+    sign_in: glab auth login
+    signed_in:
+      run: [glab, auth, status, --hostname, "{host}"]
+      errors:
+        - exit: 1
+          word: not_signed_in
+  jq: {}
+# `host` is a value because `glab auth status` asks which host to look at, and `wb` gives an operation no host.
 values:
+  host: gitlab.com
   repository: group/name
 
 # `glab` words a failure in its standard error, with the status of GitLab in it.

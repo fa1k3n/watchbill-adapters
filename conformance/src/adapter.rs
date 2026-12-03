@@ -19,7 +19,8 @@ pub struct Adapter {
     pub interface: String,
     /// `implements: kinds:`, in the order of the file.
     pub kinds: Vec<Kind>,
-    pub tools: Vec<String>,
+    /// `tools:`, each tool in the order of the file.
+    pub tools: Vec<Tool>,
     /// `values:`, each name with the example the file gives.
     pub values: Vec<(String, String)>,
     /// The file's `errors`, shared by every operation.
@@ -36,6 +37,16 @@ impl Adapter {
             .find(|(operation, _)| operation == name)
             .map(|(_, operation)| operation)
     }
+}
+
+/// A tool of the file's `tools` table.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tool {
+    pub name: String,
+    /// How a person signs in to it, as text. `wb` shows it and never runs it.
+    pub sign_in: Option<String>,
+    /// The operation that says whether the person is signed in: `run` and `errors`, no `result`.
+    pub signed_in: Option<Operation>,
 }
 
 /// An operation of a file.
@@ -290,16 +301,34 @@ fn read_run(node: &Node) -> Result<Vec<Vec<String>>, String> {
 
 /// What the file says of the tools and values, for the operations to be held to.
 struct Context<'a> {
-    tools: &'a [String],
+    /// The names of the tools, where the table was read: a table that was not read is faulted once.
+    tools: Option<&'a [&'a str]>,
     values: &'a [(String, String)],
 }
 
-/// Reads one operation of a kind the file names, noting its faults.
-fn read_operation(name: &str, kind: Kind, node: &Node, context: &Context, faults: &mut Faults) -> Option<Operation> {
-    let what = format!("the operation {}", name);
+/// Reads one operation of a kind the file names, or the `signed_in` of a tool, noting its faults.
+/// The `signed_in` of a tool has `run` and `errors` alone: it answers by its exit status.
+fn read_operation(
+    name: &str,
+    kind: Option<Kind>,
+    what: String,
+    node: &Node,
+    context: &Context,
+    faults: &mut Faults,
+) -> Option<Operation> {
     let before = faults.0.len();
-    let mut fault = |message: String| faults.push(Some(kind), Some(name), format!("{}: {}", what, message));
-    for reason in only(node, &["run", "stdin", "result", "errors"], "an operation") {
+    let mut fault = |message: String| faults.push(kind, Some(name), format!("{}: {}", what, message));
+    let allowed: &[&str] = if kind.is_some() {
+        &["run", "stdin", "result", "errors"]
+    } else {
+        &["run", "errors"]
+    };
+    let own = if kind.is_some() {
+        "an operation"
+    } else {
+        "a `signed_in`"
+    };
+    for reason in only(node, allowed, own) {
         fault(reason);
     }
     if node.table().is_err() {
@@ -316,12 +345,12 @@ fn read_operation(name: &str, kind: Kind, node: &Node, context: &Context, faults
         }),
     };
     for list in &run {
-        if !context.tools.contains(&list[0]) {
+        if let Some(tools) = context.tools.filter(|tools| !tools.contains(&list[0].as_str())) {
             fault(format!(
                 "the list `{}` starts with `{}`, which is not one of its tools ({})",
                 list.join(" "),
                 list[0],
-                context.tools.join(", ")
+                tools.join(", ")
             ));
         }
         for word in list {
@@ -405,6 +434,47 @@ fn read_operation(name: &str, kind: Kind, node: &Node, context: &Context, faults
         stdin,
         result,
         errors,
+    })
+}
+
+/// Reads one tool of the `tools` table: its `sign_in`, and its `signed_in` where it has one.
+fn read_tool(name: &str, node: &Node, context: &Context, faults: &mut Faults) -> Option<Tool> {
+    let what = format!("the tool `{}`", name);
+    let before = faults.0.len();
+    for reason in only(node, &["sign_in", "signed_in"], "a tool") {
+        faults.file(format!("{}: {}", what, reason));
+    }
+    if node.table().is_err() {
+        return None;
+    }
+    let sign_in = match node.get("sign_in").map(Node::text).transpose() {
+        Err(reason) => {
+            faults.file(format!("{}: `sign_in` is one line of text: {}", what, reason));
+            None
+        }
+        Ok(Some(text)) if text.trim().is_empty() || text.chars().any(char::is_control) => {
+            faults.file(format!(
+                "{}: `sign_in` is one line of text, not blank and with no line break or tab",
+                what
+            ));
+            None
+        }
+        Ok(sign_in) => sign_in.map(str::to_string),
+    };
+    let signed_in = node.get("signed_in").and_then(|signed_in| {
+        let label = format!("the `signed_in` of the tool `{}`", name);
+        read_operation("signed_in", None, label, signed_in, context, faults)
+    });
+    if signed_in.is_some() && node.get("sign_in").is_none() {
+        faults.file(format!(
+            "{}: it has `signed_in` and no `sign_in`; say how a person signs in to it",
+            what
+        ));
+    }
+    (faults.0.len() == before).then(|| Tool {
+        name: name.to_string(),
+        sign_in,
+        signed_in,
     })
 }
 
@@ -499,17 +569,6 @@ fn read(path: &Path, top: &Node) -> Result<Adapter, Vec<FormFault>> {
         }
     }
 
-    let tools = match top.get("tools") {
-        None => {
-            faults.file("it needs the key `tools`".to_string());
-            Vec::new()
-        }
-        Some(node) => texts(node, "tools").unwrap_or_else(|reason| {
-            faults.file(reason);
-            Vec::new()
-        }),
-    };
-
     let values: Vec<(String, String)> = match top.get("values").map(Node::table).transpose() {
         Err(reason) => {
             faults.file(format!("`values`: {}", reason));
@@ -544,6 +603,35 @@ fn read(path: &Path, top: &Node) -> Result<Adapter, Vec<FormFault>> {
             .collect(),
     };
 
+    // The tools, with their `sign_in` and `signed_in`, which need the values to be read.
+    let mut tools_read = true;
+    let tool_nodes: Vec<(String, &Node)> = match top.get("tools") {
+        None => {
+            faults.file("it needs the key `tools`".to_string());
+            Vec::new()
+        }
+        Some(node) => match node.table() {
+            Ok(entries) => entries.iter().map(|(name, node)| (name.clone(), node)).collect(),
+            Err(reason) => {
+                tools_read = false;
+                faults.file(format!(
+                    "`tools` is a table with an entry for each tool (`gh: {{sign_in: gh auth login}}`), not a list of words: {}",
+                    reason
+                ));
+                Vec::new()
+            }
+        },
+    };
+    let tool_names: Vec<&str> = tool_nodes.iter().map(|(name, _)| name.as_str()).collect();
+    let context = Context {
+        tools: tools_read.then_some(tool_names.as_slice()),
+        values: &values,
+    };
+    let tools: Vec<Tool> = tool_nodes
+        .iter()
+        .filter_map(|(name, node)| read_tool(name, node, &context, &mut faults))
+        .collect();
+
     let errors = match top.get("errors") {
         None => {
             faults.file("it needs the key `errors`, ending with `otherwise`".to_string());
@@ -565,10 +653,6 @@ fn read(path: &Path, top: &Node) -> Result<Adapter, Vec<FormFault>> {
         },
     };
 
-    let context = Context {
-        tools: &tools,
-        values: &values,
-    };
     let mut operations = Vec::new();
     match top.get("operations").map(Node::table).transpose() {
         Err(reason) => faults.file(format!("`operations`: {}", reason)),
@@ -595,7 +679,14 @@ fn read(path: &Path, top: &Node) -> Result<Adapter, Vec<FormFault>> {
                         ),
                     ),
                     Some(kind) => {
-                        if let Some(operation) = read_operation(name, kind, node, &context, &mut faults) {
+                        if let Some(operation) = read_operation(
+                            name,
+                            Some(kind),
+                            format!("the operation {}", name),
+                            node,
+                            &context,
+                            &mut faults,
+                        ) {
                             operations.push((name.clone(), operation));
                         }
                     }
