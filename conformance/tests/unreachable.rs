@@ -521,6 +521,7 @@ fn test_glab_client_timeout_exceeded_is_unreachable_in_every_operation() {
 // Every recorded case of both adapters is held to its word by `signed_in.rs`, which runs `conform` on them.
 // The names below hold words of a certificate and of a timeout.
 // A name is not a failure of the network.
+// The names have no space and no colon, so these guard against a pattern being made broader than the adapters list.
 
 #[test]
 fn test_gh_a_repository_not_found_stays_not_found_whatever_its_name() {

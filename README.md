@@ -48,8 +48,8 @@ Each adapter says how a person signs in to each tool.
 Where it can, it also says how to ask whether they are signed in, in `signed_in`, which a tool may leave out.
 `wb doctor` asks it only when told to by a flag that names it, as it uses the network.
 The `signed_in` of `gh` and of `glab` answers `unreachable` where the tool says the host was not reached.
-A refused certificate and a timeout are `unreachable` too, in `signed_in` and in every operation.
-Any other exit 1 is `not_signed_in`.
+A refused certificate and the timeouts the adapters list are `unreachable` too, in `signed_in` and in every operation.
+In `signed_in`, any other exit 1 is `not_signed_in`.
 Only a refused proxy is recorded as not reached.
 `wb` shows how to sign in and never runs it.
 The `gitlab` adapter asks `watchbill.yml` for the value `host`, the host that `glab` is asked about.

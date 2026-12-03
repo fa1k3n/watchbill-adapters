@@ -2,7 +2,7 @@
 # It follows the example of `docs/adapters.md` of watchbill, and what `wb init` writes today.
 # It goes further than the example in telling an unreachable host.
 # Its `signed_in` tells that host from a signed-out person.
-# Both `signed_in` and `errors` read a refused certificate and more timeouts as `unreachable`.
+# Both `signed_in` and `errors` read a refused certificate, and timeouts the example does not list, as `unreachable`.
 # The recorded answers of `gh` (conformance/recordings/gh.yml) were run against it.
 name: github
 implements:
