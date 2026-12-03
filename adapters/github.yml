@@ -14,8 +14,10 @@ tools:
       run: [gh, auth, status]
       # `gh auth status` exits 1 when signed out, and also when the host is not reached.
       # Only a refused proxy is recorded as not reached.
+      # `Timeout trying to log in` is not recorded: it was seen with a local proxy that never answered.
+      # `error connecting to` is neither recorded nor seen.
       errors:
-        - output: "error connecting to|dial tcp|timeout"
+        - output: "error connecting to|dial tcp|timeout|Timeout trying to log in"
           word: unreachable
         - exit: 1
           word: not_signed_in

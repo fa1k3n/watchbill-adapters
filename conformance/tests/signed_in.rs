@@ -377,3 +377,74 @@ fn test_the_adapters_of_the_package_pass_the_three_cases_of_signed_in() {
     }
     assert_eq!(ran.status, 0, "{:?} {}", failed(&ran), ran.errors);
 }
+
+// The words of a timeout, written here as test data. They are not recordings of the repository.
+// Each is as YAML holds it between double quotes.
+
+/// `conform` on the adapter `adapter` of the package, against its tool's recording with `stderr` in
+/// the place of the standard error of the unreachable case of `signed_in`.
+fn run_timed_out(adapter: &str, tool: &str, stderr: &str) -> common::Ran {
+    let checkout = crate_folder().join("..");
+    let read = |path: std::path::PathBuf| std::fs::read_to_string(&path).expect("the file could not be read");
+    let file = format!("adapters/{}.yml", adapter);
+    let recording = read(crate_folder().join(format!("recordings/{}.yml", tool)));
+    let mark = "    case: unreachable\n";
+    assert_eq!(recording.matches(mark).count(), 1);
+    let call = recording.find(mark).unwrap();
+    let start = call + recording[call..].find("    stderr: ").unwrap();
+    let end = start + recording[start..].find('\n').unwrap();
+    let made = format!("{}    stderr: \"{}\"{}", &recording[..start], stderr, &recording[end..]);
+    let folder = common::folder("timeout");
+    folder.write(&file, &read(checkout.join(&file)));
+    folder.write(&format!("recordings/{}.yml", tool), &made);
+    conform(&folder.path, &["--recordings", "recordings", &file])
+}
+
+fn assert_unreachable(adapter: &str, tool: &str, stderr: &str) {
+    let ran = run_timed_out(adapter, tool, stderr);
+    let line = format!("ok adapters/{}.yml {} signed_in unreachable", adapter, tool);
+    assert!(
+        ran.lines.contains(&line),
+        "no line {:?}: {:?} {}",
+        line,
+        failed(&ran),
+        ran.errors
+    );
+    assert_eq!(ran.status, 0, "{:?} {}", failed(&ran), ran.errors);
+}
+
+#[test]
+fn test_gh_giving_up_on_a_silent_host_is_unreachable() {
+    assert_unreachable(
+        "github",
+        "gh",
+        r#"github.com\n  X Timeout trying to log in to github.com account example (/tmp/gh-config/hosts.yml)\n  - Active account: true\n  - Error: Get \"https://api.github.com/\": context deadline exceeded\n"#,
+    );
+}
+
+#[test]
+fn test_glab_running_out_of_time_on_a_silent_host_is_unreachable() {
+    assert_unreachable(
+        "gitlab",
+        "glab",
+        r#"gitlab.com\n  x gitlab.com: API call failed: context deadline exceeded\n"#,
+    );
+}
+
+#[test]
+fn test_glab_exceeding_the_clients_timeout_is_unreachable() {
+    assert_unreachable(
+        "gitlab",
+        "glab",
+        r#"gitlab.com\n  x gitlab.com: API call failed: Get \"https://gitlab.com/api/v4/user\": net/http: request canceled while waiting for connection (Client.Timeout exceeded while awaiting headers)\n"#,
+    );
+}
+
+#[test]
+fn test_glab_timing_out_in_the_tls_handshake_is_unreachable() {
+    assert_unreachable(
+        "gitlab",
+        "glab",
+        r#"gitlab.com\n  x gitlab.com: API call failed: Get \"https://gitlab.com/api/v4/user\": net/http: TLS handshake timeout\n"#,
+    );
+}

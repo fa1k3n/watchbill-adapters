@@ -2,7 +2,6 @@
 """Records the real glab for the conformance suites of the GitLab adapter.
 
 Usage: record-glab.py OUT.yml
-       record-glab.py --signed-in RECORDING.yml
 
 It runs each call of each operation for real, against a project of its own, and writes what
 `glab` answered. It writes `cases:` and `cannot:` to match, and nothing by hand into `calls:`.
@@ -15,13 +14,11 @@ that is a common word would rewrite other text as well.
 The copy of the configuration that holds the token is removed when the script ends (at exit), whether the run
 succeeds or not. The script leaves the draft merge request it made open: the person closes it.
 
-The second form records only the three calls of `glab auth status --hostname gitlab.com`, signed in,
-signed out and unreachable, and adds them, with their cases, to a recording made before that has none
-of them. It needs no project.
+It records the three calls of `glab auth status --hostname gitlab.com`, signed in, signed out and
+unreachable.
 Signed in, it runs with a copy of the configuration. Signed out, it runs with an empty configuration
 folder of its own and no token, so the person's own sign-in is never touched or changed.
 Unreachable, it runs with the copy, signed in, and a proxy that cannot be reached.
-The full form records these three calls too.
 The login that `glab auth status` prints after `as` is replaced by `example`.
 
 The project must hold already, made by the person who records:
@@ -37,13 +34,11 @@ The project must hold already, made by the person who records:
 """
 import atexit, json, os, re, shutil, subprocess, sys, tempfile, time
 
-ONLY = sys.argv[1] == "--signed-in"
-OUT = sys.argv[-1]
+OUT = sys.argv[1]
 HOST = "gitlab.com"
-# The second form needs no project: asking who is signed in names none.
-PROJECT = os.environ["GL_PROJECT"] if not ONLY else "example/trial"
-CLONE = os.environ["GL_CLONE"] if not ONLY else "."
-ISSUE, GREEN, RED, PENDING, SKIPPED = (os.environ[k] if not ONLY else "0" for k in ("GL_ISSUE", "GL_GREEN", "GL_RED", "GL_PENDING", "GL_SKIPPED"))
+PROJECT = os.environ["GL_PROJECT"]
+CLONE = os.environ["GL_CLONE"]
+ISSUE, GREEN, RED, PENDING, SKIPPED = (os.environ[k] for k in ("GL_ISSUE", "GL_GREEN", "GL_RED", "GL_PENDING", "GL_SKIPPED"))
 PROFILE = os.environ.get("GL_PROFILE", "")
 SHOWN = "example/trial"
 GONE = "wb-recording-no-such-group/no-such-project"
@@ -152,22 +147,6 @@ SIGNED_IN_HEAD = [
     "# The three calls of `glab auth status` have the same words, so each names its case.",
 ]
 SIGNED_IN_CASES = ["  signed_in:", "    signed_in: {}", "    not_signed_in: {}", "    unreachable: {}"]
-
-if ONLY:
-    # Adds the cases of `signed_in` to a recording made before, and nothing else.
-    signed_in_calls()
-    text = open(OUT).read()
-    assert "signed_in:" not in text.replace("not_signed_in:", ""), "the recording has the cases of signed_in already"
-    for a, b in (("# No other edit was made.\n", "\n".join(SIGNED_IN_HEAD + ["# The calls of `glab auth status` were recorded with `glab %s`, which may differ from the version above." % VERSION]) + "\n# No other edit was made.\n"),
-                 ("  repository: ", "  host: %s\n  repository: " % HOST),
-                 ("\n\n# The cases the tool cannot give", "\n" + "\n".join(SIGNED_IN_CASES) + "\n\n# The cases the tool cannot give")):
-        assert text.count(a) == 1, a
-        text = text.replace(a, b)
-    text = text.rstrip("\n") + "\n" + "\n".join(l for c in calls for l in call_lines(c)) + "\n"
-    open(OUT, "w").write(text)
-    print("calls", len(calls), file=sys.stderr)
-    sys.exit(0)
-
 
 R = PROJECT
 cases = {}
