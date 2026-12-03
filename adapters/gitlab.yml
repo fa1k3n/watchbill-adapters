@@ -1,8 +1,8 @@
 # The adapter of `glab`, the GitLab CLI.
 # The recorded answers of `glab` (conformance/recordings/glab.yml) were run against it.
 # A GitLab of one's own is written in the value `repository`: `HOST/GROUP/NAME`.
-# The value `host` must then name the same host.
 # That is how `glab` reads a repository on another host. It is untried here: only gitlab.com is recorded.
+# The value `host` must then name the same host.
 name: gitlab
 implements:
   interface: "1.0"
