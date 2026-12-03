@@ -15,11 +15,12 @@ tools:
       run: [glab, auth, status, --hostname, "{host}"]
       # `glab auth status` exits 1 when signed out, and also when the host is not reached.
       # Only a refused proxy is recorded as not reached.
+      # `x509:`, of a refused certificate, is not recorded: it was seen with local proxies that showed a certificate of their own.
       # `context deadline exceeded` and `TLS handshake timeout` are not recorded: they were seen with local proxies that fell silent.
       # `Client.Timeout exceeded` is neither recorded nor seen: the words are in the `glab` program.
       # `i/o timeout` and `no such host` are neither recorded nor seen.
       errors:
-        - output: "proxyconnect|dial tcp|connection refused|i/o timeout|no such host|context deadline exceeded|Client.Timeout exceeded|TLS handshake timeout"
+        - output: "proxyconnect|dial tcp|connection refused|i/o timeout|no such host|x509:|context deadline|deadline exceeded|Client.Timeout exceeded|TLS handshake|handshake timeout"
           word: unreachable
         - exit: 1
           word: not_signed_in
@@ -31,10 +32,13 @@ values:
 
 # `glab` words a failure in its standard error, with the status of GitLab in it.
 # Connection failures come first: their text holds a URL, which could hold a number.
+# Their words are those of `signed_in`, where it is said which were recorded and which seen.
+# `glab` breaks the long lines of a failure.
+# So two of the timeouts are listed in halves: one break leaves a half whole.
 # `glab` answers 404, never 403, for a project the account cannot see.
 # The patterns for no_access and rate_limited are a first guess: their cases are in `cannot:`.
 errors:
-  - output: "proxyconnect|dial tcp|connection refused|i/o timeout|no such host"
+  - output: "proxyconnect|dial tcp|connection refused|i/o timeout|no such host|x509:|context deadline|deadline exceeded|Client.Timeout exceeded|TLS handshake|handshake timeout"
     word: unreachable
   - output: "401 {message|401 Unauthorized"
     word: not_signed_in

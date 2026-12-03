@@ -1,6 +1,8 @@
 # The adapter of `gh`, the GitHub CLI.
 # It follows the example of `docs/adapters.md` of watchbill, and what `wb init` writes today.
-# Its `signed_in` goes further than the example: it tells an unreachable host from a signed-out person.
+# It goes further than the example in telling an unreachable host.
+# Its `signed_in` tells that host from a signed-out person.
+# Both `signed_in` and `errors` read a refused certificate, and timeouts the example does not list, as `unreachable`.
 # The recorded answers of `gh` (conformance/recordings/gh.yml) were run against it.
 name: github
 implements:
@@ -14,10 +16,11 @@ tools:
       run: [gh, auth, status]
       # `gh auth status` exits 1 when signed out, and also when the host is not reached.
       # Only a refused proxy is recorded as not reached.
-      # `Timeout trying to log in` is not recorded: it was seen with a local proxy that never answered.
+      # `x509:`, of a refused certificate, is not recorded: it was seen with local proxies that showed a certificate of their own.
+      # `context deadline exceeded`, `timeout` and `Timeout trying to log in` are not recorded: they were seen with local proxies that fell silent.
       # `error connecting to` is neither recorded nor seen.
       errors:
-        - output: "error connecting to|dial tcp|timeout|Timeout trying to log in"
+        - output: "error connecting to|dial tcp|timeout|Timeout trying to log in|context deadline exceeded|x509:"
           word: unreachable
         - exit: 1
           word: not_signed_in
@@ -34,7 +37,8 @@ errors:
     word: no_access
   - output: "API rate limit exceeded"
     word: rate_limited
-  - output: "error connecting to|dial tcp|timeout"
+  # These are the words of `signed_in`, where it is said which were recorded and which seen.
+  - output: "error connecting to|dial tcp|timeout|Timeout trying to log in|context deadline exceeded|x509:"
     word: unreachable
   - otherwise: refused
 
