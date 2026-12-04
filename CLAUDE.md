@@ -15,6 +15,8 @@ The rules below that restate watchbill's are a summary: the rest of watchbill's 
 - It stands alone.
   It names no project other than watchbill and watchbill-vscode.
 - Documents are short, plain sentences, British spelling (organisation, licence).
+- A change that adds, moves or removes a file of the code changes `docs/architecture/adapters.c4` in the same pull request.
+  The test `conformance/tests/architecture.rs` says what the code is.
 
 ## The work
 

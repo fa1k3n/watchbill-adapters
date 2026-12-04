@@ -1,0 +1,158 @@
+// The architecture of watchbill-adapters in C4 (#41, fa1k3n/watchbill#575): its package, its runner and its tools.
+// Each component names its files under `paths`; conformance/tests/architecture.rs holds that true.
+// It models this repository alone, and meets wb only through the contract `adapterInterface`,
+// which it imports from the project `watchbill` (fa1k3n/watchbill, `wb.c4` now, `interfaces.c4` after #607).
+// The name holds when #607 moves the contract, as both files are in the project `watchbill`.
+//
+// Built alone, LikeC4 logs that the project watchbill is not found, and still ends 0.
+// The model is read whole only beside watchbill's, as #607 does.
+// LikeC4 also ends 0 on an import it cannot resolve, so a check reads the log for ERROR or Invalid.
+
+import { adapterInterface } from 'watchbill'
+
+specification {
+  element container
+  element component
+  element tool
+}
+
+model {
+
+  adaptersPackage = container 'watchbill-adapters' {
+    technology 'YAML, one noarch RPM'
+    description 'The adapter files, one to each tool, and the packaging that builds, signs and checks the RPM'
+
+    adapters = component 'Adapters' {
+      description 'One file to each tool: the words of each operation, the jq program of its result and the map of its errors'
+      metadata {
+        paths ['adapters/github.yml', 'adapters/gitlab.yml']
+      }
+    }
+
+    spec = component 'RPM spec' {
+      description 'The one place of the version, the requirements on the interface and on jq, and the files installed'
+      metadata {
+        paths ['packaging/watchbill-adapters.spec']
+      }
+    }
+
+    build = component 'Build and tag' {
+      description 'Builds the RPM from a commit, and holds a release tag to the version of the spec'
+      metadata {
+        paths ['packaging/rpm.sh', 'packaging/check-tag.sh']
+      }
+    }
+
+    signing = component 'Signing' {
+      description 'Signs the RPMs with the one key, and checks each against its public key alone'
+      metadata {
+        paths ['packaging/sign.sh']
+      }
+    }
+  }
+
+  conform = container 'conform' {
+    technology 'Rust, the crate conformance/'
+    description 'The runner that holds each adapter to the suite of every kind it names, against recorded answers'
+
+    loader = component 'Adapter loader' {
+      description 'Reads an adapter file with the rules of the loader of wb and refuses what is not in its form'
+      metadata {
+        paths ['conformance/src/adapter.rs', 'conformance/src/yamlfile.rs']
+      }
+    }
+
+    interface = component 'Interface' {
+      description 'Interface 1.0: the kinds, the operations of each, what wb gives them and the error words'
+      metadata {
+        paths ['conformance/src/interface.rs']
+      }
+    }
+
+    recordings = component 'Recordings' {
+      description 'Reads the recorded answers of a tool, and answers a call from them or not at all'
+      metadata {
+        paths ['conformance/src/recording.rs']
+      }
+    }
+
+    suites = component 'Suites' {
+      description 'Runs each operation of an adapter against the recordings, with jq, and compares it with the word of wb'
+      metadata {
+        paths ['conformance/src/suite.rs', 'conformance/src/run.rs']
+      }
+    }
+
+    cli = component 'Command line' {
+      description 'The command conform: one line to each case, and the exit status'
+      metadata {
+        paths ['conformance/src/main.rs', 'conformance/src/command.rs', 'conformance/src/lib.rs']
+      }
+    }
+
+    recorders = component 'Recorders' {
+      description 'Scripts that record the calls of the real tools into the recordings'
+      metadata {
+        paths ['conformance/record-gh.py', 'conformance/record-glab.py']
+      }
+    }
+  }
+
+  ghTool = tool 'gh' {
+    description 'The command of GitHub, which the github adapter names the commands of'
+  }
+
+  glabTool = tool 'glab' {
+    description 'The command of GitLab, which the gitlab adapter names the commands of'
+  }
+
+  jqTool = tool 'jq' {
+    description 'Runs the result of each operation, and is run by the runner'
+  }
+
+  adaptersPackage.adapters -> ghTool 'names the commands of'
+  adaptersPackage.adapters -> glabTool 'names the commands of'
+  adaptersPackage.adapters -> jqTool 'names the result programs of'
+  adaptersPackage.build -> adaptersPackage.spec 'builds from'
+  adaptersPackage.build -> adaptersPackage.adapters 'packs'
+  adaptersPackage.signing -> adaptersPackage.build 'signs the RPMs of'
+
+  conform.cli -> conform.loader 'reads the adapters with'
+  conform.cli -> conform.suites 'runs'
+  conform.cli -> conform.interface 'names the kinds with'
+  conform.cli -> conform.recordings 'reads the recordings with'
+  conform.loader -> conform.interface 'checks the adapters against'
+  conform.loader -> conform.suites 'runs the result programs with'
+  conform.recordings -> conform.interface 'names the error words with'
+  conform.recordings -> conform.suites 'takes the expected words from'
+  conform.recordings -> conform.loader 'reads YAML with'
+  conform.suites -> conform.interface 'is written against'
+  conform.suites -> conform.recordings 'answers calls from'
+  conform.suites -> conform.loader 'takes adapters from'
+  conform.suites -> jqTool 'runs result with'
+  conform.recorders -> ghTool 'records'
+  conform.recorders -> glabTool 'records'
+  conform.recorders -> conform.recordings 'writes'
+  conform -> adaptersPackage.adapters 'holds to the interface'
+  adaptersPackage.adapters -> adapterInterface 'implements'
+  conform -> adapterInterface 'holds the adapters to'
+}
+
+views {
+
+  view index {
+    title 'The adapters in their landscape'
+    include *
+  }
+
+  view adaptersPackage of adaptersPackage {
+    title 'The components of the package'
+    include *
+  }
+
+  view conform of conform {
+    title 'The components of the runner'
+    include *
+  }
+
+}
