@@ -36,6 +36,11 @@ Any other bucket, and no check at all, is `pending`.
 Every other status is `pending`: `manual`, `scheduled`, `running`, and no pipeline yet.
 A person runs a manual job, so it is not `green`.
 
+## Architecture
+
+The model of the architecture is in `docs/architecture/`, in LikeC4.
+A test in `conformance/` holds it to the code: each file of the code is named by one component.
+
 ## What it needs
 
 The package needs `watchbill-adapter-interface` 1.x, which `wb`'s RPM provides.

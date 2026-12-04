@@ -1,0 +1,157 @@
+// The architecture of watchbill-adapters in C4 (#41, fa1k3n/watchbill#575): its package, its runner and its tools.
+// Each component names its files under `paths`; conformance/tests/architecture.rs holds that true.
+// It models this repository alone. `wb` models itself in fa1k3n/watchbill.
+//
+// Where it meets wb (left to fa1k3n/watchbill#607, which moves the contract `adapterInterface`
+// to its interfaces.c4 and joins the projects): once this project is imported there, add
+//   adapters.package -> adapterInterface 'implements'
+//   adapters.conform -> adapterInterface 'holds the adapters to'
+// This project defines no element of wb's, so it builds alone.
+
+specification {
+  element system
+  element container
+  element component
+  element tool
+}
+
+model {
+
+  package = container 'watchbill-adapters' {
+    technology 'YAML, one noarch RPM'
+    description 'The adapter files, one to each tool, and the packaging that builds, signs and checks the RPM'
+    metadata {
+      kinds ['tracker', 'change', 'ci']
+    }
+
+    adapters = component 'Adapters' {
+      description 'One file to each tool: the words of each operation, the jq program of its result and the map of its errors'
+      metadata {
+        adapters ['github', 'gitlab']
+        paths ['adapters/github.yml', 'adapters/gitlab.yml']
+      }
+    }
+
+    spec = component 'RPM spec' {
+      description 'The one place of the version, the requirements on the interface and on jq, and the files installed'
+      metadata {
+        paths ['packaging/watchbill-adapters.spec']
+      }
+    }
+
+    build = component 'Build and tag' {
+      description 'Builds the RPM from a commit, and holds a release tag to the version of the spec'
+      metadata {
+        paths ['packaging/rpm.sh', 'packaging/check-tag.sh']
+      }
+    }
+
+    signing = component 'Signing' {
+      description 'Signs the RPMs with the one key, and checks each against its public key alone'
+      metadata {
+        paths ['packaging/sign.sh']
+      }
+    }
+  }
+
+  conform = container 'conform' {
+    technology 'Rust, the crate conformance/'
+    description 'The runner that holds each adapter to the suite of every kind it names, against recorded answers'
+
+    loader = component 'Adapter loader' {
+      description 'Reads an adapter file with the rules of the loader of wb and refuses what is not in its form'
+      metadata {
+        paths ['conformance/src/adapter.rs', 'conformance/src/yamlfile.rs']
+      }
+    }
+
+    interface = component 'Interface' {
+      description 'Interface 1.0: the kinds, the operations of each, what wb gives them and the error words'
+      metadata {
+        paths ['conformance/src/interface.rs']
+      }
+    }
+
+    recordings = component 'Recordings' {
+      description 'Reads the recorded answers of a tool, and answers a call from them or not at all'
+      metadata {
+        paths ['conformance/src/recording.rs']
+      }
+    }
+
+    suites = component 'Suites' {
+      description 'Runs each operation of an adapter against the recordings, with jq, and compares it with the word of wb'
+      metadata {
+        paths ['conformance/src/suite.rs', 'conformance/src/run.rs']
+      }
+    }
+
+    cli = component 'Command line' {
+      description 'The command conform: one line to each case, and the exit status'
+      metadata {
+        paths ['conformance/src/main.rs', 'conformance/src/command.rs', 'conformance/src/lib.rs']
+      }
+    }
+
+    recorders = component 'Recorders' {
+      description 'Scripts that record the calls of the real tools into the recordings'
+      metadata {
+        paths ['conformance/record-gh.py', 'conformance/record-glab.py']
+      }
+    }
+  }
+
+  ghTool = tool 'gh' {
+    description 'The command of GitHub, called by the github adapter'
+  }
+
+  glabTool = tool 'glab' {
+    description 'The command of GitLab, called by the gitlab adapter'
+  }
+
+  jqTool = tool 'jq' {
+    description 'Runs the result of each operation, and is run by the runner'
+  }
+
+  wbSystem = system 'wb' {
+    description 'The command of watchbill, which reads the adapter files; modelled in fa1k3n/watchbill'
+  }
+
+  wbSystem -> package.adapters 'reads and runs'
+  package.adapters -> ghTool 'calls'
+  package.adapters -> glabTool 'calls'
+  package.adapters -> jqTool 'turns answers into words with'
+  package.build -> package.spec 'builds from'
+  package.build -> package.adapters 'packs'
+  package.signing -> package.build 'signs the RPMs of'
+
+  conform.cli -> conform.loader 'reads the adapters with'
+  conform.cli -> conform.suites 'runs'
+  conform.suites -> conform.interface 'is written against'
+  conform.suites -> conform.recordings 'answers calls from'
+  conform.suites -> conform.loader 'takes adapters from'
+  conform.suites -> jqTool 'runs result with'
+  conform.recorders -> ghTool 'records'
+  conform.recorders -> glabTool 'records'
+  conform.recorders -> conform.recordings 'writes'
+  conform -> package.adapters 'holds to the interface'
+}
+
+views {
+
+  view index {
+    title 'The adapters in their landscape'
+    include *
+  }
+
+  view package of package {
+    title 'The components of the package'
+    include *
+  }
+
+  view conform of conform {
+    title 'The components of the runner'
+    include *
+  }
+
+}
