@@ -1,15 +1,16 @@
 // The architecture of watchbill-adapters in C4 (#41, fa1k3n/watchbill#575): its package, its runner and its tools.
 // Each component names its files under `paths`; conformance/tests/architecture.rs holds that true.
-// It models this repository alone. `wb` models itself in fa1k3n/watchbill.
+// It models this repository alone, and meets wb only through the contract `adapterInterface`,
+// which it imports from the project `watchbill` (fa1k3n/watchbill, `wb.c4` now, `interfaces.c4` after #607).
+// The name holds when #607 moves the contract, as both files are in the project `watchbill`.
 //
-// Where it meets wb (left to fa1k3n/watchbill#607, which moves the contract `adapterInterface`
-// to its interfaces.c4 and joins the projects): once this project is imported there, add
-//   adapters.package -> adapterInterface 'implements'
-//   adapters.conform -> adapterInterface 'holds the adapters to'
-// This project defines no element of wb's, so it builds alone.
+// Built alone, LikeC4 logs that the project watchbill is not found, and still ends 0.
+// The model is read whole only beside watchbill's, as #607 does.
+// LikeC4 also ends 0 on an import it cannot resolve, so a check reads the log for ERROR or Invalid.
+
+import { adapterInterface } from 'watchbill'
 
 specification {
-  element system
   element container
   element component
   element tool
@@ -17,17 +18,13 @@ specification {
 
 model {
 
-  package = container 'watchbill-adapters' {
+  adaptersPackage = container 'watchbill-adapters' {
     technology 'YAML, one noarch RPM'
     description 'The adapter files, one to each tool, and the packaging that builds, signs and checks the RPM'
-    metadata {
-      kinds ['tracker', 'change', 'ci']
-    }
 
     adapters = component 'Adapters' {
       description 'One file to each tool: the words of each operation, the jq program of its result and the map of its errors'
       metadata {
-        adapters ['github', 'gitlab']
         paths ['adapters/github.yml', 'adapters/gitlab.yml']
       }
     }
@@ -102,31 +99,33 @@ model {
   }
 
   ghTool = tool 'gh' {
-    description 'The command of GitHub, called by the github adapter'
+    description 'The command of GitHub, which the github adapter names the commands of'
   }
 
   glabTool = tool 'glab' {
-    description 'The command of GitLab, called by the gitlab adapter'
+    description 'The command of GitLab, which the gitlab adapter names the commands of'
   }
 
   jqTool = tool 'jq' {
     description 'Runs the result of each operation, and is run by the runner'
   }
 
-  wbSystem = system 'wb' {
-    description 'The command of watchbill, which reads the adapter files; modelled in fa1k3n/watchbill'
-  }
-
-  wbSystem -> package.adapters 'reads and runs'
-  package.adapters -> ghTool 'calls'
-  package.adapters -> glabTool 'calls'
-  package.adapters -> jqTool 'turns answers into words with'
-  package.build -> package.spec 'builds from'
-  package.build -> package.adapters 'packs'
-  package.signing -> package.build 'signs the RPMs of'
+  adaptersPackage.adapters -> ghTool 'names the commands of'
+  adaptersPackage.adapters -> glabTool 'names the commands of'
+  adaptersPackage.adapters -> jqTool 'names the result programs of'
+  adaptersPackage.build -> adaptersPackage.spec 'builds from'
+  adaptersPackage.build -> adaptersPackage.adapters 'packs'
+  adaptersPackage.signing -> adaptersPackage.build 'signs the RPMs of'
 
   conform.cli -> conform.loader 'reads the adapters with'
   conform.cli -> conform.suites 'runs'
+  conform.cli -> conform.interface 'names the kinds with'
+  conform.cli -> conform.recordings 'reads the recordings with'
+  conform.loader -> conform.interface 'checks the adapters against'
+  conform.loader -> conform.suites 'runs the result programs with'
+  conform.recordings -> conform.interface 'names the error words with'
+  conform.recordings -> conform.suites 'takes the expected words from'
+  conform.recordings -> conform.loader 'reads YAML with'
   conform.suites -> conform.interface 'is written against'
   conform.suites -> conform.recordings 'answers calls from'
   conform.suites -> conform.loader 'takes adapters from'
@@ -134,7 +133,9 @@ model {
   conform.recorders -> ghTool 'records'
   conform.recorders -> glabTool 'records'
   conform.recorders -> conform.recordings 'writes'
-  conform -> package.adapters 'holds to the interface'
+  conform -> adaptersPackage.adapters 'holds to the interface'
+  adaptersPackage.adapters -> adapterInterface 'implements'
+  conform -> adapterInterface 'holds the adapters to'
 }
 
 views {
@@ -144,7 +145,7 @@ views {
     include *
   }
 
-  view package of package {
+  view adaptersPackage of adaptersPackage {
     title 'The components of the package'
     include *
   }
