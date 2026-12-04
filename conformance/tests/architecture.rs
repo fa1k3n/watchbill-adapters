@@ -16,10 +16,46 @@ fn root() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap()
 }
 
-/// The files each component of a model names, from every `paths ['…', …]`.
+/// The model without its `//` line comments and `/* … */` block comments. A quote opens a text, where `//` is text.
+fn without_comments(model: &str) -> String {
+    let mut out = String::new();
+    let mut chars = model.chars().peekable();
+    let mut quote: Option<char> = None;
+    while let Some(c) = chars.next() {
+        if let Some(q) = quote {
+            out.push(c);
+            if c == q {
+                quote = None;
+            }
+        } else if c == '\'' || c == '"' {
+            quote = Some(c);
+            out.push(c);
+        } else if c == '/' && chars.peek() == Some(&'/') {
+            while chars.peek().is_some_and(|n| *n != '\n') {
+                chars.next();
+            }
+        } else if c == '/' && chars.peek() == Some(&'*') {
+            chars.next();
+            let mut last = ' ';
+            for n in chars.by_ref() {
+                if last == '*' && n == '/' {
+                    break;
+                }
+                last = n;
+            }
+            out.push(' ');
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// The files each component of a model names, from every `paths ['…', …]` outside a comment.
 fn named_paths(model: &str) -> Vec<String> {
+    let model = without_comments(model);
     let mut found = Vec::new();
-    let mut rest = model;
+    let mut rest = model.as_str();
     while let Some(at) = rest.find("paths [") {
         let after = &rest[at + "paths [".len()..];
         let end = after.find(']').unwrap_or(after.len());
@@ -95,7 +131,7 @@ fn files_of_code(root: &Path) -> Vec<String> {
 }
 
 /// What is wrong between a model and the files: a file of the code no component names, a file named twice, a path
-/// named that is not there.
+/// named that is not there, a path that is absolute or holds `..`.
 fn faults(model: &str, files: &[String], exists: impl Fn(&str) -> bool) -> Vec<String> {
     let named = named_paths(model);
     let mut count: BTreeMap<&str, usize> = BTreeMap::new();
@@ -112,7 +148,9 @@ fn faults(model: &str, files: &[String], exists: impl Fn(&str) -> bool) -> Vec<S
         if *times > 1 {
             faults.push(format!("{} is named by {} components", path, times));
         }
-        if !exists(path) {
+        if path.starts_with('/') || path.split('/').any(|part| part == "..") {
+            faults.push(format!("{} is not a path inside the repository", path));
+        } else if !exists(path) {
             faults.push(format!("{} is named, and is not there", path));
         }
     }
@@ -155,6 +193,30 @@ fn test_a_file_left_out_named_twice_or_gone_is_found() {
             "adapters/new.yml belongs to no component".to_string(),
             "adapters/a.yml is named by 2 components".to_string(),
             "adapters/gone.yml is named, and is not there".to_string(),
+        ]
+    );
+}
+
+#[test]
+fn test_a_path_in_a_comment_is_not_named() {
+    let model = "// old: paths ['adapters/old.yml']\n\
+                 /* paths ['adapters/block.yml'] */\n\
+                 a = component 'A' {\n  metadata {\n    paths ['adapters/a.yml'] // paths ['adapters/tail.yml']\n  }\n}\n\
+                 /* a block\n   over lines, paths ['adapters/lines.yml']\n*/\n";
+    assert_eq!(named_paths(model), vec!["adapters/a.yml".to_string()]);
+}
+
+#[test]
+fn test_an_absolute_path_or_one_with_a_dotdot_is_a_fault() {
+    let model = "a = component 'A' {\n  metadata {\n    paths ['/etc/hostname', 'adapters/../adapters/a.yml', '../x.yml']\n  }\n}\n";
+    let files = [];
+    let found = faults(model, &files, |_| true);
+    assert_eq!(
+        found,
+        vec![
+            "../x.yml is not a path inside the repository".to_string(),
+            "/etc/hostname is not a path inside the repository".to_string(),
+            "adapters/../adapters/a.yml is not a path inside the repository".to_string(),
         ]
     );
 }
